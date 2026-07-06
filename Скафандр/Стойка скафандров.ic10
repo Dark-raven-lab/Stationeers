@@ -63,6 +63,7 @@ max rHighWaste rHighWaste r0
 # Check propellent gas
 breqz rHasJetpack 4
 lbns r0 kHashSuitStorage rHashName 2 Pressure Minimum
+add r0 r0 10
 slt r0 r0 kPropellantMaxPressure
 max rLowPropellant rLowPropellant r0
 
