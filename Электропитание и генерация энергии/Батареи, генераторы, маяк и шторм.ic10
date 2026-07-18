@@ -1,4 +1,4 @@
-define kGeneratorsControl 1
+define kGeneratorsControl 0
 define kEnableCoalGen 0.15 # %
 define kDisableCoalGen 0.3 # %
 define kEnableGasGen 0.05 # %
@@ -9,7 +9,7 @@ define kStormWarning 120 # Enable warning
 define timeUpdateDisplay 5 # Seconds switching
 # BECON
 define beaconPowerOn 2 # second powered
-define beaconPowerOff 10 # second disabled
+define beaconPowerOff 6 # second disabled
 # DEVICES
 alias Beacon d0
 alias Weather d1
@@ -44,7 +44,12 @@ lb r0 BATTERYSMALL Maximum Sum
 lb r1 BATTERYLARGE Maximum Sum
 add r3 r0 r1 # max charge!
 div powerPercent r2 r3 # calculate precent
+mul r0 powerPercent 100
+trunc r0 r0
+mul powerPercent r0 0.01
+
 s db Setting powerPercent
+s db:0 Channel0 powerPercent
 slt energyDecreases r2 oldCharge # new charge < old charge
 slt isLowCharge powerPercent kIsLowCharge # < 10%
 sub diffCharge r2 oldCharge
@@ -83,16 +88,18 @@ brlt counterDisplay timeUpdateDisplay 3 # jump if <
  move counterDisplay 0
  select displaySwitch displaySwitch 0 1
 select r0 displaySwitch 1 2
-select r0 stormIncoming 0 r0
+select r0 stormIncoming 7 r0
 sbn LCDPOWER kLCDPOWER Mode r0
 select r0 displaySwitch powerPercent diffCharge
 select r0 stormIncoming stormTime r0
 sbn LCDPOWER kLCDPOWER Setting r0
 WeatherLogic:
 bdns Weather CombustionLogic # DISABLED
+l r0 Weather Mode
+s db:0 Channel1 r0 # 1 - incoming / 2 - storm
 l stormTime Weather NextWeatherEventTime
 sgtz r0 stormTime # time > 0
-slt r1 stormTime kStormWarning # <
+slt r1 stormTime kStormWarning # < time warning
 and stormIncoming r0 r1
 CombustionLogic:
 move r0 0
