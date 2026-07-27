@@ -24,6 +24,10 @@ define kSolarHash -2045627372 # Solar Panel
 define kDualSolarHash -539224550 # Solar Panel (Dual)
 define kHavySolarHash -934345724 # Solar Panel (Heavy)
 define kDualHavySolarHash -1545574413 # Solar Panel (Heavy Dual)
+define kSolarPanelX5Hash -295209029 # Solar Panel X5
+define kSolarPanelX5DualHash 939649277 # Solar Panel X5 (Dual)
+define kSolarPanelX5HeavyHash -2049226859 # Solar Panel X5 (Heavy)
+define kSolarPanelX5HeavyDualHash 1945473703 # Solar Panel X5 (Heavy Dual)
 
 alias rHor r15
 alias rVer r14
@@ -64,6 +68,10 @@ sb kSolarHash Horizontal rHor
 sb kDualSolarHash Horizontal rHor
 sb kHavySolarHash Horizontal rHor
 sb kDualHavySolarHash Horizontal rHor
+sb kSolarPanelX5Hash Horizontal rHor
+sb kSolarPanelX5DualHash Horizontal rHor
+sb kSolarPanelX5HeavyHash Horizontal rHor
+sb kSolarPanelX5HeavyDualHash Horizontal rHor
 bdns dSetHor SkipSH
 s dSetHor Setting rHor
 SkipSH:
@@ -74,6 +82,10 @@ sb kSolarHash Vertical rVer
 sb kDualSolarHash Vertical rVer
 sb kHavySolarHash Vertical rVer
 sb kDualHavySolarHash Vertical rVer
+sb kSolarPanelX5Hash Vertical rVer
+sb kSolarPanelX5DualHash Vertical rVer
+sb kSolarPanelX5HeavyHash Vertical rVer
+sb kSolarPanelX5HeavyDualHash Vertical rVer
 bdns dSetVer SkipSV
 s dSetVer Setting rVer
 SkipSV:
