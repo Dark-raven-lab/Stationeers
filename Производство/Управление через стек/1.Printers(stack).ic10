@@ -1,0 +1,92 @@
+#Printers control by Dark_raven
+#Updated 27/07/2026
+#Allows for number of items to be specified on the stacker and printing.
+
+Setup:
+define kStacker HASH("StructureStackerReverse")
+# STACK
+lb r0 HASH("StructureAutolathe") ReferenceId Average
+push r0
+lbn r0 kStacker HASH("Stacker Autolathe") ReferenceId Average
+push r0
+lb r0 HASH("StructureElectronicsPrinter") ReferenceId Average
+push r0
+lbn r0 kStacker HASH("Stacker Electronics Printer") ReferenceId Average
+push r0
+lb r0 HASH("StructureHydraulicPipeBender") ReferenceId Average
+push r0
+lbn r0 kStacker HASH("Stacker Hydraulic Pipe Bender") ReferenceId Average
+push r0
+lb r0 HASH("StructureToolManufactory") ReferenceId Average
+push r0
+lbn r0 kStacker HASH("Stacker Tool Manufactory") ReferenceId Average
+push r0
+
+# REGISTERS
+alias rStackerRef r15
+alias rPrinterRef r14
+alias rMaxstack r13
+alias rSetCount r12
+alias rPrintCount r11
+alias rPrinterOn r10
+alias rPrinterOpen r9
+Init:
+move rMaxstack sp
+# The main management cycle for all printers
+Loop:
+brnez sp 3
+move sp rMaxstack
+yield
+# We take one pair of printer/stacker from the stack
+pop rStackerRef
+pop rPrinterRef
+
+# Read the current state of the printer and the stacker settings
+l rPrinterOn rPrinterRef On
+l rPrinterOpen rPrinterRef Open
+l rPrintCount rPrinterRef ExportCount
+l rSetCount rStackerRef Setting
+
+# If the printer is closed or off, we pass control to the stacker
+beq rPrinterOpen 1 StackerLogic
+beqz rPrinterOn StackerLogic
+
+# We stop printing if the required amount has already been reached
+#l r0 rPrinterRef Activate
+#breq r0 1 3
+#breqz rPrintCount 2
+#s rPrinterRef Activate 1
+
+brlt rPrintCount rSetCount 3
+s rPrinterRef Activate 0
+
+# If the stacker hasn't reached the required amount yet, we continue working
+l r1 rStackerRef ImportCount
+blt r1 rSetCount StackerLogic
+s rStackerRef On 1
+s rStackerRef Activate 1
+s rPrinterRef On 0
+j PrinterOff
+
+# The logic for the stacker: maintain the required setting and state
+StackerLogic:
+seq r1 rSetCount 500
+or r0 r1 rPrinterOpen
+breqz r0 3
+select r0 rPrinterOpen 500 1
+s rStackerRef Setting r0
+
+# If the stacker is free or the printer is open, we turn it on
+ls r0 rStackerRef 0 Occupied
+or r0 r0 rPrinterOpen
+s rStackerRef On r0
+
+# If the printer is off, we go to the off state
+beqz rPrinterOn PrinterOff
+j Loop
+
+# Reset the state after completion
+PrinterOff:
+s rPrinterRef ClearMemory 1
+s rStackerRef ClearMemory 1
+j Loop
