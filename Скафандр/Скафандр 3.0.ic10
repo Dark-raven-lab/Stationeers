@@ -1,0 +1,118 @@
+# Dark_raven - Auto Suit
+define kSwitchAfterFlicker 1 # Switch glass after two flickering light every 0.5 seconds
+define kVisorAutoOpen 1 # 1=enable, 0=disable
+# Automatic closing of the visor is not disabled!
+define kTimeoutCloseAfterOpening 5 # Wait ticks after manual open. 1 tick = 0.5 sec
+# SUIT ATMO SETTINGS
+define kSuitPressureMax 202 # kPa
+define kSuitPressureMin 50 # kPa
+define kSuitPropPressO2 40 # Proportional pressure O2. Not below min rPressure
+# EXTERIOR ATMO SETTINGS
+define kPressureMax 250 # kPa
+define kPressureMin 50 # kPa
+define kTemperatureMax 40 # C
+define kTemperatureMin 00 # C
+define kPressureChangeForTick 10 # threshold kPa for 1 tick
+# === DEVICES ===
+alias Suit db
+alias Visor d0
+alias Glasses d3
+# === REGISTERS ===
+alias rPosX r15
+alias rPosZ r14
+alias rPressure r13
+alias rAirEnable r12
+alias rFilterEnable r11
+alias rVisorOpen r10
+alias rTimerVisor r9
+alias rLightOn r8
+alias rLightCount r7
+alias rVisorWasOpened r6
+alias rOldExtPressure r5
+alias rExtAtmoAccertable r4
+Init:
+move rTimerVisor 0
+l rPosX Suit PositionX # save position
+l rPosZ Suit PositionZ # save position
+Loop:
+yield
+bdns Visor SuitSystem
+l rVisorOpen Visor Open
+# === CONTROL GLASS ===
+beqz kSwitchAfterFlicker VisorControl # disabled
+bdns Glasses VisorControl
+l r0 Visor On
+breq r0 rLightOn 7
+move rLightOn r0
+add rLightCount rLightCount 1
+brlt rLightCount 2 5
+l r0 Glasses On
+select r0 r0 0 1
+s Glasses On r0
+move rLightCount 0
+VisorControl:
+l r0 Visor Lock
+bgtz r0 SuitSystem # exit - visor is locked
+l rPressure Suit PressureExternal
+# Check External Atmosphere
+slt r1 rPressure kPressureMax
+sgt r2 rPressure kPressureMin
+and r0 r1 r2 # 1 is good pressure
+# Temperature
+l r1 Suit TemperatureExternal
+sub r1 r1 273.15
+slt r2 r1 kTemperatureMax
+sgt r1 r1 kTemperatureMin
+and r1 r2 r1 # 1 is good temperature
+and rExtAtmoAccertable r0 r1 # 1 ext atmo acceptable
+select rVisorWasOpened rExtAtmoAccertable rVisorWasOpened 0
+# Select visor state
+beqz rVisorOpen VisorIsClosed
+VisorIsOpen:
+# AirLock Detection
+sub r1 rOldExtPressure rPressure
+move rOldExtPressure rPressure
+slt r1 r1 kPressureChangeForTick # the pressure change is less than the threshold
+and r0 rExtAtmoAccertable r1
+bnez r0 SuitSystem # exit - wait bad atmo
+sub rTimerVisor rTimerVisor 0.5 # wait after open
+bgtz rTimerVisor SuitSystem # wait timer
+s Visor Open 0 # CLOSED VISOR
+move rTimerVisor kTimeoutCloseAfterOpening # Timer for next open
+j SuitSystem
+VisorIsClosed:
+beqz kVisorAutoOpen SuitSystem # disabled
+beqz rExtAtmoAccertable SuitSystem # exit - wait good atmo
+beq rVisorWasOpened 1 SuitSystem # We do not close it if it is closed manually.
+s Visor Open 1
+move rVisorWasOpened 1
+# === Check Air & Filter Control ===
+SuitSystem:
+l rPressure Suit Pressure
+l r0 Suit RatioOxygen
+# === Air & Filter Control Section ===
+mul r0 r0 rPressure
+sle rFilterEnable r0 kSuitPropPressO2
+select r0 rFilterEnable 0 1
+s Suit On r0 # temperature
+l r0 Suit AirRelease
+select r0 r0 kSuitPressureMax kSuitPressureMin
+sle rAirEnable rPressure r0
+# === Navigator section ===
+l r1 Suit PositionX
+l r0 Suit PositionZ
+sub r1 r1 rPosX
+mul r1 r1 r1
+sub r0 r0 rPosZ
+mul r0 r0 r0
+add r0 r0 r1
+sqrt r0 r0
+add r0 r0 101 # distance
+# === Set Air Control System ===
+select rAirEnable rVisorOpen 0 rAirEnable
+select rFilterEnable rVisorOpen 0 rFilterEnable
+select r0 rAirEnable 999 r0
+s Suit PressureSetting r0
+s Suit AirRelease rAirEnable
+s Suit Filtration rFilterEnable
+j Loop
