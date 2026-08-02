@@ -1,126 +1,121 @@
-define kMaxSpeedOutput 10
-define kMaxSpeedInput 100
-define kTempHotGas 1000 # Temperature (K) of the hot tank
-
+define kHotGsTempreature 1300 # K
+# DEVICES
 alias RegIngot d0
 alias Button d1
 alias AdvFurnace d2
 alias PumpCool d3
-alias PumpOutHot d4
-alias PumpOutWaste d5
-
-alias minPressure r15
-alias maxPressure r14
-alias minTemperature r13
-alias maxTemperature r12
-alias Ingot r11
-alias drop r10
-alias hotSupply r9
-alias highTemp r8
-
+alias PumpHotReturn d4
+alias PumpWaste d5
+# REGISTERS
+alias rMinPressure r15
+alias rMaxPressure r14
+alias rMinTemperature r13
+alias rMaxTemperature r12
+alias rIngotIndex r11
+alias rIngot r10
+alias rDropGas r9
+alias rHotGasSupply r8
+alias rTempIsHigh r7
+alias rTemperature r6
 s RegIngot Mode 17
-Stop:
+Reset:
 yield
 s Button Open 0
-s AdvFurnace Lock 0
 s AdvFurnace Open 0
 s AdvFurnace On 0
 s AdvFurnace SettingOutput 0
 s AdvFurnace SettingInput 0
-sb -321403609 On 0 # Volume Pumps
-sb -321403609 Setting 10
+l r0 PumpHotReturn Maximum
+sb -321403609 Setting r0 # all pumps max
+sb -321403609 On 0 # all pumps off
 sb 1944485013 On 0 # LED
-main:
+Loop:
 yield
 # read ingot hash
 l r0 RegIngot Setting
-mul r0 r0 2 # * 2
-move sp r0
-add sp sp 2 # +2
+beq r0 rIngotIndex WaitStart
+move rIngotIndex r0
+mul r0 rIngotIndex 2
+add sp r0 2
 pop r0 # SETTINGS
-peek Ingot
-s db Setting Ingot
+peek rIngot
+s db Setting rIngot
 # parsing press and temp
-mod maxPressure r0 100000
+mod rMaxPressure r0 100000
 div r0 r0 100000
 floor r0 r0
-mod maxTemperature r0 10000
+mod rMaxTemperature r0 10000
 div r0 r0 10000
 floor r0 r0
-mod minPressure r0 100000
+mod rMinPressure r0 100000
 div r0 r0 100000
-floor minTemperature r0
-# end pars
+floor rMinTemperature r0
+WaitStart:
 l r0 Button Setting # read start
-beq r0 0 main # wating for job
+beqz r0 Loop # wating for job
 sb 1944485013 On 1 # LED
 s AdvFurnace On 1
 Smelting:
 yield
 l r2 AdvFurnace Pressure
 seqz r0 r2 # 1 if pressure isNull
-nor r0 r2 Ingot # 1 if r0 == 0 && Ingot == 0
-beq r0 1 Stop # exit if 1
+nor r0 r2 rIngot # 1 if r0 == 0 && rIngot == 0
+beq r0 1 Reset # exit if 1
 
-slt r1 r2 minPressure # if Pressure < min
-select r3 drop minPressure maxPressure
-sgt drop r2 r3 # if Pressure > max
+slt r1 r2 rMinPressure # if Pressure < min
+select r3 rDropGas rMinPressure rMaxPressure
+sgt rDropGas r2 r3 # if Pressure > max
 
-l r0 AdvFurnace Temperature
-slt r3 r0 minTemperature # if Temp < min
-sgt highTemp r0 maxTemperature # if Temp > max
-or hotSupply r1 r3 # enable if low press or low temp
-select hotSupply drop 0 hotSupply
+l rTemperature AdvFurnace Temperature
+slt r3 rTemperature rMinTemperature # if Temp < min
+sgt rTempIsHigh rTemperature rMaxTemperature # if Temp > max
+or rHotGasSupply r1 r3 # enable if low press or low temp
+select rHotGasSupply rDropGas 0 rHotGasSupply
 
 # COLOR LAMP
-select r0 drop Color.Red Color.Green
-select r0 hotSupply Color.Orange r0
-select r0 highTemp Color.Blue r0
+select r0 rDropGas Color.Red Color.Green
+select r0 rHotGasSupply Color.Orange r0
+select r0 rTempIsHigh Color.Blue r0
 sb 1944485013 Color r0
 
-# OUTPUT GAS
+# INPUT GAS
 l r1 AdvFurnace SettingOutput
-brge r1 kMaxSpeedOutput 2   # jump if >=
+brge r1 100 2   # jump if >=
  add r1 r1 2
-select r1 drop r1 0   # 0 if wait
+select r1 rDropGas r1 0   # 0 if wait
 s AdvFurnace SettingOutput r1
-# Choosing route
-brdns PumpOutHot 8
-l r0 AdvFurnace Temperature # Kelvin!
-sgt r1 r0 kTempHotGas
-and r1 r1 drop
-s PumpOutHot On r1
-seqz r0 r1
-and r0 r0 drop
-s PumpOutWaste On r0
+slt r0 rTemperature kHotGsTempreature
+and r0 r0 rDropGas
+s PumpWaste On r0
+sge r0 rTemperature kHotGsTempreature
+and r0 r0 rDropGas
+s PumpHotReturn On r0
 
 # COOLING
-brdns PumpCool 7
-s PumpCool On highTemp
+s PumpCool On rTempIsHigh
 l r1 PumpCool Setting
 brge r1 10 2      # j
  add r1 r1 1
-select r1 highTemp r1 0       # 0 if w
+select r1 rTempIsHigh r1 0
 s PumpCool Setting r1
 
-# ADD HOT GAS
+# OUTPUT GAS
 l r1 AdvFurnace SettingInput
-brge r1 kMaxSpeedInput 2
+brge r1 100 2
  add r1 r1 2 # l/sec
-select r1 hotSupply r1 0
+select r1 rHotGasSupply r1 0
 s AdvFurnace SettingInput r1
 
 # check job smelting
 l r0 AdvFurnace RecipeHash
-seq r0 r0 Ingot # 1 if RecipeHash=Ingot
-l r1 RegIngot Setting
-breqz r1 6
+seq r0 r0 rIngot # 1 if RecipeHash=rIngot
+breqz rIngotIndex 6
  l r1 AdvFurnace Open
  breqz r1 4
   l r1 AdvFurnace Reagents
   brnez r1 2
-   s Button Open 0 # disable smelting
+   s Button Open 0 # auto disable smelting
 s AdvFurnace Open r0
 l r0 Button Open
-beq r0 0 Stop # if Lever.Closed
+beq r0 0 Reset # if Lever.Closed
 j Smelting
