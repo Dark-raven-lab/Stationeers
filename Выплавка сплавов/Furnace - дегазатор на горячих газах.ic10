@@ -1,32 +1,43 @@
+# SETTINGS
 define kMinTemperature 400 # 127 C
-define kMaxPressure 1000 # 1 MPa
+define kMaxPressureKpa 1000 # 1 MPa
 # DEVICE
 alias Furnace d0
 alias HotGas d1
 alias DropGas d2
-
+alias LCD d3
+# REGISTERS
+alias rStateString r15
+# CONSTANTS
+define kWait STR("READY")
+define kHeating STR("HEAT")
+define kWaste STR("WASTE")
+define kSmelting STR("SMELTH")
 # Once for run
-Start:
+Init:
+# Settng input device
 l r0 HotGas PrefabHash
 brne r0 -1129453144 2 # activ vent
 s HotGas Mode 1
 brne r0 -321403609 2 # volume pump
 s HotGas Setting 10
-
+# Settng output device
 l r0 DropGas PrefabHash
 brne r0 -1129453144 3  # activ vent
 s DropGas Mode 0
 s DropGas PressureExternal 300
 brne r0 -321403609 2 # volume pump
 s HotGas Setting 10
-
 s HotGas Lock 1
 s DropGas Lock 1
 s Furnace Open 1
-
-Main:
+brdns LCD 3
+s LCD Mode DisplayMode.String
+s LCD On 1
+Loop:
 yield
-l r0 Furnace PrefabHash
+
+ls r0 Furnace 0 PrefabHash
 s db Setting r0
 
 l r1 Furnace Temperature
@@ -35,11 +46,17 @@ l r2 Furnace Pressure
 # Temp Control
 slt r0 r1 kMinTemperature
 s HotGas On r0
+select rStateString r0 kHeating kWait
 
 # Pressure Control
-sgt r0 r2 kMaxPressure
+sgt r0 r2 kMaxPressureKpa
 s DropGas On r0
+select rStateString r0 kWaste rStateString
 
 ls r0 Furnace 0 Occupied
+select rStateString r0 kSmelting rStateString
 
-j Main
+brdns LCD 2
+s LCD Setting rStateString
+
+j Loop
