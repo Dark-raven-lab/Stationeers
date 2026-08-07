@@ -1,108 +1,100 @@
 # Settings
 # Need precent in input 1 in Mixer
-define kMaxPressure 10000
-define kMaxPressureGasTank 100
-define kMaxMoles 100
-define kPrecentO2 0.20
-define kPrecentCO2 0.10
+define kMinPressureGas 100
+define kNeedMolesMixerGas 20000
+define kPrecentO2 0.60
+define kPrecentN2 0.20
 define kSpeedPump 0.5
-
-alias MixerO2N d0
-alias PumpCo2 d1
-alias MixAnalyzer d2
-alias TankCo2 d3
-alias TantN2 d4
-alias TankO2 d5
-
+# DEVICES
+alias MixerO2Co2 d0
+alias PumpN2 d1
+alias SensorMixGas d2
+alias SensorCo2 d3
+alias SensorN2 d4
+alias SensorO2 d5
 # REGISTERS
-alias DesiredO2 r15
-alias mixerOn r14
-alias mixerSettings r13
-alias errorMolesGas1Gas2 r12
-alias pumpOn r11
-alias pumpSettings r10
-alias errorMolesGas3 r9
+alias rDesiredO2 r15
+alias rMixerOn r14
+alias rPumpOn r13
+alias rPumpSettings r12
 
 # FIRST RUN
 #add r0 kPrecentO2 kPrecentCO2 # +
 #sub DesiredO2 1 r0 # -
-div r0 kPrecentCO2 2
-add DesiredO2 kPrecentO2 r0
-mul DesiredO2 DesiredO2 100
-s db Setting DesiredO2
+div r0 kPrecentN2 2
+add rDesiredO2 kPrecentO2 r0
+mul rDesiredO2 rDesiredO2 100
+s db Setting rDesiredO2
 
 Main:
 yield # once tick
-
-jal MixO2N2
-
-bdseal PumpCo2 MixCo2 # optional
-
+jal MixO2Co2
+bdseal PumpN2 MixN2 # optional
 j Main
 
-MixO2N2:
-l r0 TankO2 Pressure
-l r1 TantN2 Pressure
-slt r0 r0 kMaxPressureGasTank # 1 if <
-slt r1 r1 kMaxPressureGasTank # 1 if <
+MixO2Co2:
+l r0 SensorO2 Pressure
+l r1 SensorCo2 Pressure
+slt r0 r0 kMinPressureGas # 1 if <
+slt r1 r1 kMinPressureGas # 1 if <
 add r2 r0 r1
-seqz mixerOn r2 # 1 if == 0
-beqz mixerOn MexerPower # disable mixer if low gas pressure
+seqz rMixerOn r2 # 1 if == 0
+beqz rMixerOn MixerPower # disable mixer if low gas pressure
 
 # Control max moles
-brdns PumpCo2 2 # jump if not connected
-sub r0 1 kPrecentCO2 # 100 % - CO2 = gas O2N2
-brdse PumpCo2 2 # jump if connected
+brdns PumpN2 2 # jump if not connected
+sub r0 1 kPrecentN2 # 100 % - 3 gas = gas 1+2
+brdse PumpN2 2 # jump if connected
 move r0 1 # 100%
-mul r1 kMaxMoles r0 # Need moles gas
-l r0 MixAnalyzer TotalMoles # Moles all gas
+mul r1 kNeedMolesMixerGas r0 # Need moles gas
+l r0 SensorMixGas TotalMoles # Moles all gas
 # moles O2
-l r2 MixAnalyzer RatioOxygen
+l r2 SensorMixGas RatioOxygen
 mul r3 r0 r2
-# moles N2
-l r2 MixAnalyzer RatioNitrogen
+# moles Co2
+l r2 SensorMixGas RatioCarbonDioxide
 mul r4 r0 r2
-# moles O2+N2
+# moles O2+Co2
 add r0 r3 r4
-sub errorMolesGas1Gas2 r1 r0
-slt mixerOn r0 r1 # 1 if O2N2 < Need moles gas
-beqz mixerOn MexerPower # disable if >
+slt rMixerOn r0 r1 # 1 if O2N2 < Need moles gas
+beqz rMixerOn MexerPower # disable if >
 
 # CALCULATE
-l r0 TankO2 Temperature
-l r1 TantN2 Temperature
-mul r3 DesiredO2 r0 # 66 * t1
-sub r4 100 DesiredO2 # 100-66
+l r0 SensorO2 Temperature
+l r1 SensorCo2 Temperature
+mul r3 rDesiredO2 r0 # 66 * t1
+sub r4 100 rDesiredO2 # 100-66
 mul r4 r4 r1 # 34 * t2
 add r4 r3 r4
 div r3 r3 r4 # 66*t1/^
 mul r3 r3 100 # * 100
-s MixerO2N Setting r3
-MexerPower:
-s MixerO2N On mixerOn
+s MixerO2Co2 Setting r3
+MixerPower:
+s MixerO2Co2 On rMixerOn
 j ra
 
-MixCo2:
+MixN2:
 # Control pressure
-l r1 TankCo2 Pressure
-sge pumpOn r1 kMaxPressureGasTank
-beqz pumpOn PumpPower # if 0 - exit
+l r1 SensorN2 Pressure
+sge rPumpOn r1 kMinPressureGas
+beqz rPumpOn PumpPower # if 0 - exit
 
 # Cotrol moles
-l r0 MixAnalyzer RatioCarbonDioxide # % Gas
-l r1 MixAnalyzer TotalMoles # all moles
+l r0 SensorMixGas RatioNitrogen # % Gas
+l r1 SensorMixGas TotalMoles # all moles
 mul r1 r1 r0 # Curent gas moles
-mul r2 kMaxMoles kPrecentCO2 # Need gas moles
-slt pumpOn r1 r2 # 1 if current < need
-beqz pumpOn PumpPower # if 0 - exit
+mul r2 kNeedMolesMixerGas kPrecentN2 # Need gas moles
+slt rPumpOn r1 r2 # 1 if current < need
+s db Setting r2
+beqz rPumpOn PumpPower # if 0 - exit
 
 # Speed pump
-sub errorMolesGas3 r2 r1 # Error gas
-mul pumpSettings errorMolesGas3 kSpeedPump
-slt r0 pumpSettings 1 # true if speed < 1
-select pumpSettings r0 1 pumpSettings # correct min speed
-s PumpCo2 Setting pumpSettings
-sgtz pumpOn r1 # enable if speed > 0
+sub r0 r2 r1 # Error value
+mul rPumpSettings r0 kSpeedPump
+slt r0 rPumpSettings 1 # true if speed < 1
+select rPumpSettings r0 kSpeedPump rPumpSettings # correct min speed
+s PumpN2 Setting rPumpSettings
+sgez rPumpOn r1 # enable if speed > 0
 PumpPower:
-s PumpCo2 On pumpOn
-j ra
+s PumpN2 On rPumpOn
+j ras
