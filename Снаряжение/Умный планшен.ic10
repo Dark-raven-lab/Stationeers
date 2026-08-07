@@ -1,0 +1,63 @@
+# Smart Tablet from Dark_raven v.1.0
+# * Turning the tablet on and off.
+# * Switching mode with manual shutdown
+# * Switch glasses after two flickering flashlight in 0.5 seconds
+define kSwitchGlasses 1
+define kSwitchTabletMode 1
+# DEVICES
+alias Tablet db
+alias Glasses d3
+alias LHand d4
+alias RHand d5
+# REGISTERS
+alias rTabletId r15
+alias rTabletState r14
+alias rLightOn r13
+alias rLightCount r12
+
+Init:
+l rTabletId Tablet ReferenceId
+
+Loop:
+yield
+# === CONTROL GLASSES ===
+beqz kSwitchGlasses SwitchTablet # disabled
+bdns d0 SwitchTablet
+bdns Glasses SwitchTablet
+l r0 d0 On # Helmet
+breq r0 rLightOn 7
+move rLightOn r0
+add rLightCount rLightCount 1
+brlt rLightCount 2 5
+l r0 Glasses On
+select r0 r0 0 1
+s Glasses On r0
+move rLightCount 0
+# Switch Tablet mode after power off
+SwitchTablet:
+beqz kSwitchTabletMode TabletPowerState # disabled
+l r1 Tablet On
+breq r1 rTabletState 4
+l r2 Tablet Mode
+select r2 r2 0 1
+s Tablet Mode r2
+# Set power state Tablet
+TabletPowerState:
+jal FuncCheckTabletInHands
+s Tablet On r0
+move rTabletState r0
+j Loop
+
+# r0 = Output value
+FuncCheckTabletInHands:
+move r0 0
+# Check Left Hand
+bdns LHand RighHand
+l r1 LHand ReferenceId
+seq r0 r1 rTabletId
+bnez r0 ra
+RighHand:
+bdns RHand ra
+l r1 RHand ReferenceId
+seq r0 r1 rTabletId
+j ra
