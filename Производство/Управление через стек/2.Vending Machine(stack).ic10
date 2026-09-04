@@ -27,7 +27,10 @@ lb r0 HASH("StructureToolManufactory") ReferenceId Average
 push r0
 lbn r0 kHashLogicSorter HASH("Logic Sorter Tool Manufactory") ReferenceId Average
 push r0
-
+lb r0 HASH("StructureRocketManufactory") ReferenceId Average
+push r0
+lbn r0 kHashLogicSorter HASH("Logic Sorter Rocket Factory") ReferenceId Average
+push r0
 # REGISTERS
 alias maxstack r15
 alias oldimport r14
@@ -40,7 +43,7 @@ move maxstack sp
 sb kHashLogicSorter On 1
 sb kHashLogicSorter Lock 1
 Loop:
-brnez sp 3
+brnez sp 2
 move sp maxstack
 s db Setting ingot
 pop sorter
@@ -107,9 +110,11 @@ yield
 checkButton:
 brdns Button 3
 l r0 Button Setting
-beq r0 1 Loop
+beq r0 1 Loop # Exit
+l r0 printer On
+beqz r0 Loop # Exit
 l r0 printer ImportCount
-beq r0 oldimport checkIngotArrived
+beq r0 oldimport checkIngotArrived # return check
 j Loop
 FuncCheckIngotCount:
 lr r1 printer Required r0
