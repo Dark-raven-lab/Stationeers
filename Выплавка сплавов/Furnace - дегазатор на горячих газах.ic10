@@ -8,8 +8,11 @@ alias DropGas d2
 alias LCD d3
 # REGISTERS
 alias rStateString r15
+alias rTempIsLow r14
+alias rPressureIsHigh r13
+alias rToWork r12
 # CONSTANTS
-define kWait STR("READY")
+define kWait STR("WAIT..")
 define kHeating STR("HEAT")
 define kWaste STR("WASTE")
 define kSmelting STR("SMELTH")
@@ -36,6 +39,10 @@ s LCD Mode DisplayMode.String
 s LCD On 1
 Loop:
 yield
+ls r0 Furnace 0 Occupied
+select rStateString r0 kSmelting kWait
+or r0 r0 rToWork
+beqz r0 Loop # StandBy
 
 ls r0 Furnace 0 PrefabHash
 s db Setting r0
@@ -44,19 +51,20 @@ l r1 Furnace Temperature
 l r2 Furnace Pressure
 
 # Temp Control
-slt r0 r1 kMinTemperature
-s HotGas On r0
-select rStateString r0 kHeating kWait
+slt rTempIsLow r1 kMinTemperature
+s HotGas On rTempIsLow
+select rStateString rTempIsLow kHeating rStateString
 
 # Pressure Control
-sgt r0 r2 kMaxPressureKpa
-s DropGas On r0
-select rStateString r0 kWaste rStateString
-
-ls r0 Furnace 0 Occupied
-select rStateString r0 kSmelting rStateString
+sgt rPressureIsHigh r2 kMaxPressureKpa
+s DropGas On rPressureIsHigh
+select rStateString rPressureIsHigh kWaste rStateString
 
 brdns LCD 2
 s LCD Setting rStateString
+
+or r1 rTempIsLow rPressureIsHigh
+ls r0 Furnace 0 Occupied
+or rToWork r0 r1
 
 j Loop
