@@ -74,6 +74,8 @@ StackerImport:
 # If the stacker has reached the required amount, we stop it and turn off the printer
 l r1 rStackerRef ImportCount
 blt r1 rSetCount StackerLogic
+ls r0 rStackerRef 0 Occupied # last item still in the import slot
+bnez r0 StackerLogic # wait until it is added to the stack
 s rStackerRef On 1
 s rStackerRef Activate 1
 brnez rPlayerNearby 2 # We dont turn it off while the player is nearby.
