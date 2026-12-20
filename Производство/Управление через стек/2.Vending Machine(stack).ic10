@@ -45,7 +45,6 @@ sb kHashLogicSorter Lock 1
 Loop:
 brnez sp 2
 move sp maxstack
-s db Setting ingot
 pop sorter
 pop printer
 bnan printer Loop # Next if not found
@@ -57,7 +56,6 @@ bnez r0 Loop
 l r0 printer On
 beqz r0 Loop
 move ingot NOREQUEST
-# bne rIngot kCLEARINGOT start
 move r0 HASH("Iron")
 jal FuncCheckIngotCount
 move r0 HASH("Copper")
@@ -99,9 +97,8 @@ sne r0 ingot NOREQUEST
 s Console On r0
 beq ingot NOREQUEST Loop
 s Vending RequestHash ingot
-move r1 1
-sll r1 r1 8
-add r1 r1 SorterInstruction.LimitNextExecutionByCount
+move r1 SorterInstruction.LimitNextExecutionByCount
+add r1 r1 256 # count 1 << 8
 put sorter 0 r1
 sll ingot ingot 8
 add ingot ingot SorterInstruction.FilterPrefabHashEquals
