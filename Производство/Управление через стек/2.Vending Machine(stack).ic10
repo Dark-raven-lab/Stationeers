@@ -1,16 +1,9 @@
-# Printer Ingot Restocker by Dark_raven
-# Updated 21/12/2026
-# It will monitor the level of ingots in the printers
-# and request ingots from the machine to the printers if necessary.
-# Must use logic sorters for delivering the ingots.
-# DEVICES
+# Printer Ingot Restocker by Dark_raven, Updated 21/12/2026
 alias Vending d0
 alias Button d1
 alias Autolathe d2 # for rmap only (rmap needs a pin, not ReferenceId)
 alias Console d3
-Setup:
 define kHashLogicSorter 873418029 # Only Logic Sorter!
-# STACK
 lb r0 HASH("StructureAutolathe") ReferenceId Average
 push r0
 lbn r0 kHashLogicSorter HASH("Logic Sorter Autolathe") ReferenceId Average
@@ -31,14 +24,13 @@ lb r0 HASH("StructureRocketManufactory") ReferenceId Average
 push r0
 lbn r0 kHashLogicSorter HASH("Logic Sorter Rocket Factory") ReferenceId Average
 push r0
-# REGISTERS
 alias maxstack r15
 alias oldimport r14
 alias printer r13
 alias sorter r12
 alias ingot r11
+alias missing r10 # ingot that vending does not have
 define NOREQUEST -1
-Init:
 move maxstack sp
 sb kHashLogicSorter On 1
 sb kHashLogicSorter Lock 1
@@ -49,7 +41,6 @@ pop sorter
 pop printer
 bnan printer Loop # Next if not found
 bnan sorter Loop # Next if not found
-checkIngots:
 yield
 l r0 printer Open
 bnez r0 Loop
@@ -96,30 +87,39 @@ brdns Console 3
 sne r0 ingot NOREQUEST
 s Console On r0
 beq ingot NOREQUEST Loop
+l r3 Vending ExportCount # to detect that vending has the ingot
 s Vending RequestHash ingot
 move r1 SorterInstruction.LimitNextExecutionByCount
 add r1 r1 256 # count 1 << 8
 put sorter 0 r1
-sll ingot ingot 8
-add ingot ingot SorterInstruction.FilterPrefabHashEquals
-put sorter 1 ingot
+sll r1 ingot 8
+add r1 r1 SorterInstruction.FilterPrefabHashEquals
+put sorter 1 r1
 l oldimport printer ImportCount
+move r2 10 # ticks to wait for vending dispense
 checkIngotArrived:
 yield
-checkButton:
 brdns Button 3
 l r0 Button Setting
 beq r0 1 Loop # Exit
 l r0 printer On
 beqz r0 Loop # Exit
 l r0 printer ImportCount
-beq r0 oldimport checkIngotArrived # return check
+bne r0 oldimport Loop # delivered
+l r0 Vending ExportCount
+seq r0 r0 r3 # 1 while vending gave nothing
+sub r2 r2 r0 # count down only until dispensed
+bgtz r2 checkIngotArrived
+move missing ingot # vending has none - no reserve of it
 j Loop
 FuncCheckIngotCount:
 lr r1 printer Required r0
 lr r2 printer Contents r0
 slt r2 r2 10 # minimum count for Printer
+rmap r3 Autolathe r0 # reagent -> ingot hash
+sne r4 r3 missing # no reserve for missing ingot
+and r2 r2 r4
 max r1 r1 r2 # if Printer required < minimum count
 beqz r1 ra # exit if not required
-rmap ingot Autolathe r0 # reagent -> ingot hash
+move ingot r3
 j IngotRequest
