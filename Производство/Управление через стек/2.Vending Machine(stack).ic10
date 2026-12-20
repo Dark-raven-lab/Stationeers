@@ -1,12 +1,12 @@
 # Printer Ingot Restocker by Dark_raven
-# Updated 27/07/2026
+# Updated 21/12/2026
 # It will monitor the level of ingots in the printers
 # and request ingots from the machine to the printers if necessary.
 # Must use logic sorters for delivering the ingots.
 # DEVICES
 alias Vending d0
 alias Button d1
-alias Autolate d2
+alias Autolathe d2 # for rmap only (rmap needs a pin, not ReferenceId)
 alias Console d3
 Setup:
 define kHashLogicSorter 873418029 # Only Logic Sorter!
@@ -121,5 +121,5 @@ lr r2 printer Contents r0
 slt r2 r2 10 # minimum count for Printer
 max r1 r1 r2 # if Printer required < minimum count
 beqz r1 ra # exit if not required
-rmap ingot Autolate r0
+rmap ingot Autolathe r0 # reagent -> ingot hash
 j IngotRequest
