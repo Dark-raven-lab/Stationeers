@@ -40,8 +40,8 @@ yield
 # We take one pair of printer/stacker from the stack
 pop rStackerRef
 pop rPrinterRef
-beqz rPrinterRef Loop
-beqz rStackerRef Loop
+bnan rPrinterRef Loop
+bnan rStackerRef Loop
 
 # Read the current state of the printer and the stacker settings
 l rPrinterOn rPrinterRef On
