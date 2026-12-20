@@ -61,12 +61,14 @@ beqz rPrinterOn StackerLogic
 
 # We stop printing if the required amount has already been reached
 bge rPrintCount rSetCount StopPrinting # done - skip restart
-# Restart printing if it stopped due to lack of resources
+# Restart printing only when new ingots arrived
 l r0 rPrinterRef Activate
-breq r0 1 3
+bnez r0 StackerImport # printing
 beqz rPrintCount IdleCheck # printer is on but idle
-s rPrinterRef Activate 1
-blt rPrintCount rSetCount StackerImport
+ls r0 rPrinterRef 0 Occupied # ingots in the import slot
+beqz r0 StackerImport # stalled, no delivery yet
+s rPrinterRef Activate 1 # ingots arrived - restart
+j StackerImport
 StopPrinting:
 s rPrinterRef Activate 0
 
