@@ -1,5 +1,4 @@
-# Printer Logistics V5.1 CowsAreEvil & DarkRaven
-alias Printer d0
+alias Printer d0 # Printer Logistics V5.1 CowsAreEvil & DarkRaven
 alias Stacker d1
 alias Sorter d2   #(Optional)
 alias Vending d3  #(Optional)
@@ -12,9 +11,11 @@ alias rCounter r10
 alias rIngot r9
 alias rPrinting r8
 alias rPrinterWasOpen r7
+alias rReserve r6
 define kCLEARINGOT -1
 setup:
 move rOldImport 0
+move rReserve 10 # reserve of basic ingots in Printer
 s Printer ClearMemory 1
 s Stacker ClearMemory 1
 move rIngot kCLEARINGOT
@@ -72,7 +73,12 @@ s Stacker Activate 1
 checkRestock:
 bdns Vending start
 yield
-bne rIngot kCLEARINGOT start
+breq rIngot kCLEARINGOT 5 # no pending request
+add rCounter rCounter 1
+blt rCounter 30 start # wait delivery ~30 sec
+move rReserve 0 # timeout: no reserve until next job
+move rIngot kCLEARINGOT # cancel request
+move rCounter 0
 move r0 HASH("Iron")
 jal FuncCheckIngotCount
 move r0 HASH("Copper")
@@ -115,7 +121,7 @@ j start
 FuncCheckIngotCount:
 lr r1 Printer Required r0
 lr r2 Printer Contents r0
-slt r2 r2 10 # minimum count for Printer
+slt r2 r2 rReserve # minimum count for Printer
 max r1 r1 r2 # if Printer required < minimum count
 beqz r1 ra # exit if not required
 rmap rIngot Printer r0

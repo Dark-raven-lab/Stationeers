@@ -1,7 +1,7 @@
 # Devices
 alias dVend d0
 alias dButton d1
-alias dDial d2
+alias dDial d2 # 0 + button = recount, 1..N = ingot
 alias dLEDCap d3
 alias dLEDCount d4
 # Registers
@@ -10,7 +10,7 @@ alias rIngotHash r14
 alias rIngotCount r13
 alias rSlotIndex r12
 alias rUpdateOrders r11
-
+define kDISPENSETIMEOUT 20 # ticks to wait for dispense
 s dLEDCap Mode 1
 move rSlotIndex 2
 move rUpdateOrders 1
@@ -56,16 +56,16 @@ Reset:
 move sp 1
 Start:
 yield
-
 select r0 rUpdateOrders Color.Orange Color.Green
 s dLEDCap Color r0
-
 beq rUpdateOrders 1 UpdateStack
-
 l r0 dVend Ratio
 s dLEDCap Setting r0
-
 l r0 dDial Setting
+brgtz r0 4 # ingot selected
+l rUpdateOrders dButton Activate # dial 0 + button = recount
+move sp 1
+j Start
 mul r0 r0 2
 sub sp r0 1
 jal GetStack
@@ -74,24 +74,29 @@ s dLEDCount Setting rIngotCount
 sle r1 rIngotCount 0
 select r0 r1 Color.Red Color.Green
 s dLEDCount Color r0
-
-breqz rIngotCount 8
+brlez rIngotCount 15 # nothing to dispense
 l r0 dButton Activate
-breqz r0 6
+breqz r0 13
+ls r0 dVend 1 Occupied # export slot must be free
+brnez r0 11
 s dVend RequestHash rIngotHash
+move r1 kDISPENSETIMEOUT
 yield
 ls r0 dVend 1 Quantity
-breqz r0 -2
+brnez r0 4 # dispensed
+sub r1 r1 1
+brgtz r1 -4 # wait
+move r0 rIngotCount # timeout: machine is empty
 sub rIngotCount rIngotCount r0
+max rIngotCount rIngotCount 0
 jal SaveStack
-
 j Start
-
 UpdateStack:
 div r0 sp rMaxStack
 s dLEDCap Setting r0
 beqz rUpdateOrders Start
 jal GetStack
+move rIngotCount 0 # recount from scratch
 VendingUpdate:
 ls r1 dVend rSlotIndex OccupantHash
 beqz r1 NextVendingSlot # if empty slot then skip
@@ -105,6 +110,7 @@ j VendingUpdate
 StopVendingUpdate:
 move rSlotIndex 2
 jal SaveStack
+add sp sp 1 # next pair: hash
 slt rUpdateOrders sp rMaxStack
 j UpdateStack
 SaveStack:
