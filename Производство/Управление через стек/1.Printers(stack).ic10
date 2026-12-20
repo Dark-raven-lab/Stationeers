@@ -36,10 +36,12 @@ move rMaxstack sp
 Loop:
 brnez sp 3
 move sp rMaxstack
-yield
+yieldы
 # We take one pair of printer/stacker from the stack
 pop rStackerRef
 pop rPrinterRef
+beqz rPrinterRef Loop
+beqz rStackerRef Loop
 
 # Read the current state of the printer and the stacker settings
 l rPrinterOn rPrinterRef On
