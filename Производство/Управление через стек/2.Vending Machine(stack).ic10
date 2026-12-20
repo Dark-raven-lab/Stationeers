@@ -48,6 +48,8 @@ move sp maxstack
 s db Setting ingot
 pop sorter
 pop printer
+bnan printer Loop # Next if not found
+bnan sorter Loop # Next if not found
 checkIngots:
 yield
 l r0 printer Open
