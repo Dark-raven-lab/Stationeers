@@ -1,6 +1,8 @@
-#Printers control by Dark_raven
-#Updated 20/12/2026
-#Allows for number of items to be specified on the stacker and printing.
+# Printers control by Dark_raven
+# Updated 20/12/2026
+# Allows for number of items to be specified on the stacker and printing.
+# Do not turn off the printer after printing if the player is nearby.
+alias OcypantSensor d0
 
 Setup:
 define kStacker HASH("StructureStackerReverse")
@@ -30,18 +32,21 @@ alias rSetCount r12
 alias rPrintCount r11
 alias rPrinterOn r10
 alias rPrinterOpen r9
+alias rPlayerNearby r8
+move rPlayerNearby 0 # Reset state
 Init:
-# The main management cycle for all printers
 move rMaxstack sp
 Loop:
-brnez sp 3
+brnez sp 5
 move sp rMaxstack
+brdns OcypantSensor 2 # skip check if device not connected
+l rPlayerNearby OcypantSensor Activate # Check player nearby
 yield
 # We take one pair of printer/stacker from the stack
 pop rStackerRef
 pop rPrinterRef
-bnan rPrinterRef Loop
-bnan rStackerRef Loop
+bnan rPrinterRef Loop # Next if not found
+bnan rStackerRef Loop # Next if not found
 
 # Read the current state of the printer and the stacker settings
 l rPrinterOn rPrinterRef On
@@ -59,19 +64,26 @@ bge rPrintCount rSetCount StopPrinting # done - skip restart
 # Restart printing if it stopped due to lack of resources
 l r0 rPrinterRef Activate
 breq r0 1 3
-breqz rPrintCount 2
+beqz rPrintCount IdleCheck # printer is on but idle
 s rPrinterRef Activate 1
-
-blt rPrintCount rSetCount CheckStacker
+blt rPrintCount rSetCount StackerImport
 StopPrinting:
 s rPrinterRef Activate 0
 
-CheckStacker:
+StackerImport:
 # If the stacker has reached the required amount, we stop it and turn off the printer
 l r1 rStackerRef ImportCount
 blt r1 rSetCount StackerLogic
 s rStackerRef On 1
 s rStackerRef Activate 1
+brnez rPlayerNearby 2 # We dont turn it off while the player is nearby.
+s rPrinterRef On 0
+j PrinterOff
+
+# Idle printer (on, not printing, nothing printed): turn off when the player left
+IdleCheck:
+bdns OcypantSensor StackerImport # no sensor - keep printer on
+bnez rPlayerNearby StackerImport # player nearby - keep printer on
 s rPrinterRef On 0
 j PrinterOff
 
