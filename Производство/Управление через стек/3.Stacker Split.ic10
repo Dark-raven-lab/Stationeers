@@ -37,6 +37,8 @@ or r3 r3 r4
 ls r4 Stacker kSLOT Occupied
 or r3 r3 r4
 s Stacker On r3
+# Stacker empty (split already 500) - chip turns itself off, woken by the restocker
+s db On r3
 j Loop
 # Function: r0 = ingot hash, out: r1 = amount in vending
 FuncCountIngots:

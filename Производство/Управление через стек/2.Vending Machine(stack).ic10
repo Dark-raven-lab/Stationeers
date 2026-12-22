@@ -1,7 +1,9 @@
-# Printer Ingot Restocker by Dark_raven, Updated 21/12/2026
+# Printer Ingot Restocker by Dark_raven, Updated 22/12/2026
 alias Vending d0
 alias Button d1
+alias Stacker d2 # warehouse input stacker
 alias Console d3
+alias StackerChip d4 # chip of "3.Stacker Split", woken up here
 define kHashLogicSorter 873418029 # Only Logic Sorter!
 lb r0 HASH("StructureAutolathe") ReferenceId Average
 push r0
@@ -40,6 +42,9 @@ pop printer
 bnan printer Loop # Next if not found
 bnan sorter Loop # Next if not found
 yield
+ls r0 Stacker 0 Occupied # something put into the stacker
+breqz r0 2
+s StackerChip On 1 # wake up the stacker chip
 l r0 printer Open
 bnez r0 Loop
 l r0 printer On
