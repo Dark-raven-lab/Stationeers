@@ -1,0 +1,34 @@
+# Aims a power transmitter or receiver dish at a point
+# given by coordinates.
+# Transmitter chip: enter the receiver coordinates.
+# Receiver chip: enter the transmitter coordinates.
+alias Dish d0        # dish to aim
+define TX 0          # target X
+define TY 0          # target Y (height)
+define TZ 0          # target Z
+define K 57.29578    # radians -> degrees
+define HOFF 0        # azimuth offset, depends on dish build rotation: 0/90/-90/180
+define VOFF 90       # elevation offset: Vertical 90 = horizon
+start:
+yield
+l r0 Dish PositionX
+sub r0 TX r0         # dx
+l r1 Dish PositionY
+sub r1 TY r1         # dy
+l r2 Dish PositionZ
+sub r2 TZ r2         # dz
+atan2 r3 r0 r2       # azimuth
+mul r3 r3 K
+add r3 r3 HOFF
+add r3 r3 360
+mod r3 r3 360
+s Dish Horizontal r3
+mul r4 r0 r0         # horizontal distance
+mul r5 r2 r2
+add r4 r4 r5
+sqrt r4 r4
+atan2 r5 r1 r4       # elevation
+mul r5 r5 K
+add r5 r5 VOFF
+s Dish Vertical r5
+j start
