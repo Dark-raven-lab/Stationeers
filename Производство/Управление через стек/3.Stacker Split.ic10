@@ -5,13 +5,23 @@ alias Vending d1
 define kSLOT 2 # stacker slots: 0 import, 2 batch, 1 export
 define kFEW 100 # less than 100 ingots -> split 25
 define kMANY 500 # less than 500 ingots -> split 50, else 100
+define kTIMEOUT 1 # passes (~2 sec each) without new ingots -> output the rest
 alias slot r13
+alias lastqty r12
+alias idle r11
 Loop:
 yield
 move r1 0 # amount
 move r2 500 # empty or split unknown yet - hold the batch
+ls r3 Stacker kSLOT Quantity
+seq r4 r3 lastqty # 1 if no new ingots
+add idle idle 1
+mul idle idle r4 # passes without new ingots
+move lastqty r3
 ls r0 Stacker kSLOT OccupantHash
 beqz r0 SetSplit # stacker is empty
+brlt idle kTIMEOUT 2
+s Stacker Activate 1 # nothing arrives - output the rest
 jal FuncCountIngots
 slt r0 r1 kMANY
 select r2 r0 50 100
