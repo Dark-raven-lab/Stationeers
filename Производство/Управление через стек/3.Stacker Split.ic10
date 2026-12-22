@@ -1,0 +1,35 @@
+# Stacker split by vending stock, Updated 22/12/2026
+# Few ingots of this type in vending - small split, many - big split
+alias Stacker d0
+alias Vending d1
+define kSLOT 2 # stacker slots: 0 import, 2 batch, 1 export
+define kFEW 100 # less than 100 ingots -> split 25
+define kMANY 500 # less than 500 ingots -> split 50, else 100
+alias slot r13
+Loop:
+yield
+move r1 0 # amount
+move r2 500 # empty or split unknown yet - hold the batch
+ls r0 Stacker kSLOT OccupantHash
+beqz r0 SetSplit # stacker is empty
+jal FuncCountIngots
+slt r0 r1 kMANY
+select r2 r0 50 100
+slt r0 r1 kFEW
+select r2 r0 25 r2
+SetSplit:
+s Stacker Setting r2
+s db Setting r1
+j Loop
+# Function: r0 = ingot hash, out: r1 = amount in vending
+FuncCountIngots:
+move r1 0
+move slot 1 # vending storage slots 2..101
+CountNext:
+add slot slot 1
+bgt slot 101 ra # all slots checked
+ls r3 Vending slot OccupantHash # empty slot = 0
+bne r3 r0 CountNext # empty or other ingot - next slot
+ls r3 Vending slot Quantity
+add r1 r1 r3
+j CountNext
