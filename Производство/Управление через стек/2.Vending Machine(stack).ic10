@@ -1,7 +1,6 @@
 # Printer Ingot Restocker by Dark_raven, Updated 21/12/2026
 alias Vending d0
 alias Button d1
-alias Autolathe d2 # for rmap only (rmap needs a pin, not ReferenceId)
 alias Console d3
 define kHashLogicSorter 873418029 # Only Logic Sorter!
 lb r0 HASH("StructureAutolathe") ReferenceId Average
@@ -29,7 +28,6 @@ alias oldimport r14
 alias printer r13
 alias sorter r12
 alias ingot r11
-alias missing r10 # ingot that vending does not have
 define NOREQUEST -1
 move maxstack sp
 sb kHashLogicSorter On 1
@@ -47,39 +45,39 @@ bnez r0 Loop
 l r0 printer On
 beqz r0 Loop
 move ingot NOREQUEST
-move r0 HASH("Iron")
-jal FuncCheckIngotCount
-move r0 HASH("Copper")
-jal FuncCheckIngotCount
-move r0 HASH("Gold")
-jal FuncCheckIngotCount
-move r0 HASH("Silicon")
-jal FuncCheckIngotCount
-move r0 HASH("Steel")
-jal FuncCheckIngotCount
-lr r0 printer Required 1787814293 #Waspaloy
+lr r0 printer Required -666742878 # Iron
+select ingot r0 -1301215609 ingot
+lr r0 printer Required -1172078909 # Copper
+select ingot r0 -404336834 ingot
+lr r0 printer Required -409226641  # Gold
+select ingot r0 226410516 ingot
+lr r0 printer Required -1195893171 # Silicon
+select ingot r0 -290196476 ingot
+lr r0 printer Required 1331613335 # Steel
+select ingot r0 -654790771 ingot
+lr r0 printer Required 1787814293 # Waspaloy
 select ingot r0 156348098 ingot
-lr r0 printer Required -500544800 #Stellite
+lr r0 printer Required -500544800 # Stellite
 select ingot r0 -1897868623 ingot
-lr r0 printer Required -586072179 #Inconel
+lr r0 printer Required -586072179 # Inconel
 select ingot r0 -787796599 ingot
-lr r0 printer Required 2019732679 #Hastelloy
+lr r0 printer Required 2019732679 # Hastelloy
 select ingot r0 1579842814 ingot
-lr r0 printer Required -1493155787 #Astroloy
+lr r0 printer Required -1493155787 # Astroloy
 select ingot r0 412924554 ingot
-lr r0 printer Required -1206542381 #Solder
+lr r0 printer Required -1206542381 # Solder
 select ingot r0 -82508479 ingot
-lr r0 printer Required -626453759 #Invar
+lr r0 printer Required -626453759 # Invar
 select ingot r0 -297990285 ingot
-lr r0 printer Required 478264742 #Electrum
+lr r0 printer Required 478264742 # Electrum
 select ingot r0 502280180 ingot
-lr r0 printer Required 1731241392 #Constantan
+lr r0 printer Required 1731241392 # Constantan
 select ingot r0 1058547521 ingot
-lr r0 printer Required 687283565 #Silver
+lr r0 printer Required 687283565 # Silver
 select ingot r0 -929742000 ingot
-lr r0 printer Required 556601662 #Nickel
+lr r0 printer Required 556601662 # Nickel
 select ingot r0 -1406385572 ingot
-lr r0 printer Required -2002530571 #Lead
+lr r0 printer Required -2002530571 # Lead
 select ingot r0 2134647745 ingot
 IngotRequest:
 s db Setting ingot
@@ -111,16 +109,4 @@ l r0 Vending ExportCount
 seq r0 r0 r3 # 1 while vending gave nothing
 sub r2 r2 r0 # count down only until dispensed
 bgtz r2 checkIngotArrived
-move missing ingot # vending has none - no reserve of it
-j Loop
-FuncCheckIngotCount:
-lr r1 printer Required r0
-lr r2 printer Contents r0
-slt r2 r2 10 # minimum count for Printer
-rmap r3 Autolathe r0 # reagent -> ingot hash
-sne r4 r3 missing # no reserve for missing ingot
-and r2 r2 r4
-max r1 r1 r2 # if Printer required < minimum count
-beqz r1 ra # exit if not required
-move ingot r3
-j IngotRequest
+j Loop # vending has none - retry next round
