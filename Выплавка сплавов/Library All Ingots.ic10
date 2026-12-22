@@ -1,14 +1,14 @@
 move sp 0               # MinT.MinP.MaxT.MaxP
 push 0
 push 000000000250000000 # Empty
-push -290196476         # Silicon
-push 090000100250001000 #=900.100.2500.1000 Silicon
 push -1301215609        # Iron
 push 080000100250001000 #=800.100.2500.1000 Iron
-push 226410516          # Gold
-push 060000100250001000 #=600.100.2500.1000 Gold
+push -290196476         # Silicon
+push 090000100250001000 #=900.100.2500.1000 Silicon
 push -404336834         # Copper
 push 060000100250001000 #=600.100.2500.1000 Copper
+push 226410516          # Gold
+push 060000100250001000 #=600.100.2500.1000 Gold
 push -929742000         # Silver
 push 060000100250001000 #=600.100.2500.1000 Silver
 push 2134647745         # Lead
