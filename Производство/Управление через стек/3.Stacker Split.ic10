@@ -30,6 +30,13 @@ select r2 r0 25 r2
 SetSplit:
 s Stacker Setting r2
 s db Setting r1
+# Stacker is on only while it has items: import, batch or export
+ls r3 Stacker 0 Occupied
+ls r4 Stacker 1 Occupied
+or r3 r3 r4
+ls r4 Stacker kSLOT Occupied
+or r3 r3 r4
+s Stacker On r3
 j Loop
 # Function: r0 = ingot hash, out: r1 = amount in vending
 FuncCountIngots:
