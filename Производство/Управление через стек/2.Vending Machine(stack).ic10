@@ -100,7 +100,7 @@ move r2 10 # ticks to wait for vending dispense
 checkIngotArrived:
 yield
 brdns Button 3
-l r0 Button Setting
+l r0 Button Activate
 beq r0 1 Loop # Exit
 l r0 printer On
 beqz r0 Loop # Exit
