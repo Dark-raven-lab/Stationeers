@@ -4,6 +4,7 @@ alias Button d1
 alias Stacker d2 # warehouse input stacker
 alias Console d3
 alias StackerChip d4 # chip of "3.Stacker Split", woken up here
+alias DiodeSlider d5 # ratio vending machine
 define kHashLogicSorter 873418029 # Only Logic Sorter!
 lb r0 HASH("StructureAutolathe") ReferenceId Average
 push r0
@@ -35,8 +36,11 @@ move maxstack sp
 sb kHashLogicSorter On 1
 sb kHashLogicSorter Lock 1
 Loop:
-brnez sp 2
+brnez sp 5
 move sp maxstack
+brdns DiodeSlider 3
+l r0 Vending Ratio
+s DiodeSlider Setting r0
 pop sorter
 pop printer
 bnan printer Loop # Next if not found
