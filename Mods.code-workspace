@@ -1,0 +1,41 @@
+{
+	"folders": [
+		{
+			"path": "../../../../AppData/Roaming/SpaceEngineers/Mods"
+		},
+		{
+			"path": "../BlockLimiter"
+		},
+		{
+			"path": "../DeathCountDict"
+		},
+		{
+			"path": "../SE"
+		},
+		{
+			"path": "../SentisOptimisations"
+		},
+		{
+			"path": "../Essentials"
+		},
+		{
+			"path": "../DePatch"
+		},
+		{
+			"path": "../SEDB-RELOADED"
+		},
+		{
+			"path": "../Relaunch-Process"
+		},
+		{
+			"path": "../SentisTests"
+		},
+		{
+			"path": "../RuSpaceTools"
+		}
+	],
+	"settings": {
+		"dotnet.preferCSharpExtension": true,
+		"dotnet.defaultSolution": "disable"
+	}
+}
