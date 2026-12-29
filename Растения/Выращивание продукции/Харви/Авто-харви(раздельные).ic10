@@ -56,15 +56,17 @@ s db On enabled
 j Main
 
 ChechFerm:
-l enabled Harvi Activate # 1 = Seeding or Mature
-bgtz enabled ra # Wait if work is being done
+l r0 Harvi Activate # 1 = Seeding or Mature
+or enabled enabled r0 # keep state of other harvies
+bgtz r0 ra # Wait if work is being done
 
 ls r0 Ferm 0 Occupied
 bgtz r0 GrowthCheck
 
 CheckPlant:
-l enabled Harvi Activate # 1 = Seeding or Mature
-bgtz enabled ra # Wait if work is being done
+l r0 Harvi Activate # 1 = Seeding or Mature
+or enabled enabled r0 # keep state of other harvies
+bgtz r0 ra # Wait if work is being done
 s Harvi On 1
 yield
 ls r0 Harvi 0 Occupied
