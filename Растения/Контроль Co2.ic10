@@ -1,9 +1,7 @@
 define kMinPressureOut 101 # kPa
 define kMaxTemp 30 # C
 define kMinTemp 15 # C
-# FILTER CO2 (HOT)
-define kRatioFilter 0.05 # %
-# PUMP CO2
+# FILTER AND PUMP CO2
 define kRatioPump 0.2 # %
 # DEVICES
 alias Filter db
@@ -72,11 +70,5 @@ s Filter Mode r0
 # PUMP
 brdns Pump 2
 s Pump On r0
-
-slt r2 ratio kRatioFilter # RATIO
-
-and r0 r1 r2
-and r0 r0 r3
-
 
 j Main
