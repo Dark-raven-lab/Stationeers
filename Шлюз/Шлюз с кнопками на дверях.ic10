@@ -6,10 +6,9 @@ alias DoorInt d0 # REQUIRED
 alias DoorExt d1 # REQUIRED
 alias Led d2 # OPTIONAL
 alias OccupancySensor d3 # OPTIONAL (suit check)
-define kGasSensor -1252983604 # GAS SENSORS
-define kSlider 576516101 # LED SLIDERS (for visible pressure)
-define kHashAirVent -1129453144 # AIR VENTS
+define kHashAirVent 938836756 # AIR VENTS
 define kFlickerLamp -1535893860 # FLICKER LAMPS (OPTIONAL)
+define kSlider 576516101 # LED SLIDERS (for visible pressure)
 define kSpeaker -828056979 # SPEAKERS (OPTIONAL)
 alias pressInt r15
 alias pressExt r14
@@ -41,7 +40,7 @@ or rEnable r0 r1
 beqz rEnable Loop
 seqz r6 rAirlockState # dr6 - back door (from)
 move r5 rAirlockState # dr5 - front door (to)
-lb r0 kGasSensor Pressure Maximum # Save pressure
+lb r0 -1252983604 Pressure Maximum # Save pressure
 select pressInt rAirlockState r0 pressInt
 select pressExt rAirlockState pressExt r0
 select pressOut rAirlockState pressExt pressInt
@@ -66,14 +65,14 @@ seq r0 r0 770 # opcode 2, slot 3 - suit
 sub r2 r2 r0
 brgtz r1 -5
 bgtz r2 Init # someone without suit - cancel
-lb r1 kGasSensor Pressure Maximum
+lb r1 -1252983604 Pressure Maximum
 sbn kHashAirVent rBackAirHashName Mode 1 # Set depressure mode
 sbn kHashAirVent rBackAirHashName On 1 # Enable decompression
 WaitDecompression:
 yield
 l r0 dr6 Setting
 beq r0 1 Init # If back door pressed - cancel
-lb r2 kGasSensor Pressure Maximum
+lb r2 -1252983604 Pressure Maximum
 div r0 r2 r1
 sb kSlider Setting r0
 bgtz r2 WaitDecompression # if press != 0 return
@@ -91,7 +90,7 @@ l r0 dr5 Setting
 beq r0 1 StopPressurization # If front door pressed - exit
 mul r0 pressOut kExceedingPressure # Calculate boost pressure
 sbn kHashAirVent rFrontAirHashName PressureExternal r0
-lb r2 kGasSensor Pressure Minimum
+lb r2 -1252983604 Pressure Minimum
 mul r1 pressOut kAccuracyPressure # Wait pressure
 div r0 r2 r1
 sb kSlider Setting r0
