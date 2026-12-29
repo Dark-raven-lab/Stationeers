@@ -21,8 +21,8 @@ alias rPumpSettings r12
 # FIRST RUN
 #add r0 kPrecentO2 kPrecentCO2 # +
 #sub DesiredO2 1 r0 # -
-div r0 kPrecentN2 2
-add rDesiredO2 kPrecentO2 r0
+sub r0 1 kPrecentN2 # share of O2+CO2 in mix
+div rDesiredO2 kPrecentO2 r0 # O2 share in mixer
 mul rDesiredO2 rDesiredO2 100
 s db Setting rDesiredO2
 
@@ -56,8 +56,8 @@ l r2 SensorMixGas RatioCarbonDioxide
 mul r4 r0 r2
 # moles O2+Co2
 add r0 r3 r4
-slt rMixerOn r0 r1 # 1 if O2N2 < Need moles gas
-beqz rMixerOn MexerPower # disable if >
+slt rMixerOn r0 r1 # 1 if O2+CO2 < Need moles gas
+beqz rMixerOn MixerPower # disable if >
 
 # CALCULATE
 l r0 SensorO2 Temperature
@@ -85,7 +85,6 @@ l r1 SensorMixGas TotalMoles # all moles
 mul r1 r1 r0 # Curent gas moles
 mul r2 kNeedMolesMixerGas kPrecentN2 # Need gas moles
 slt rPumpOn r1 r2 # 1 if current < need
-s db Setting r2
 beqz rPumpOn PumpPower # if 0 - exit
 
 # Speed pump
@@ -94,7 +93,6 @@ mul rPumpSettings r0 kSpeedPump
 slt r0 rPumpSettings 1 # true if speed < 1
 select rPumpSettings r0 kSpeedPump rPumpSettings # correct min speed
 s PumpN2 Setting rPumpSettings
-sgez rPumpOn r1 # enable if speed > 0
 PumpPower:
 s PumpN2 On rPumpOn
-j ras
+j ra
