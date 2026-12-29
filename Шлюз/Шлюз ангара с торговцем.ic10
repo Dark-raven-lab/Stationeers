@@ -20,21 +20,21 @@ define kSpeaker -828056979
 alias pressInt r15
 alias pressExt r14
 alias pressOut r13
-alias airlookState r12 # 1 - internal state, 0 - external state
+alias rAirlockState r12 # 1 - internal state, 0 - external state
 alias rFrontAirHashName r11
 alias rBackAirHashName r10
 
 Init:
-l airlookState DoorInt Open
-select r0 airlookState 0 1
+l rAirlockState DoorInt Open
+select r0 rAirlockState 0 1
 sb kPrefHashHangarDoor Open r0
 s DoorInt Mode 0 # Set logic mode
-s DoorInt On airlookState
+s DoorInt On rAirlockState
 sb kSlider On 0
 
 Main:
 yield
-s db Setting airlookState
+s db Setting rAirlockState
 lb r0 kToggleButton Activate Maximum
 beqz r0 Main
 # start airlock
@@ -43,7 +43,7 @@ sb kSlider On 1
 sb kSpeaker On 1
 sb kSpeaker Mode 22
 sleep 1
-beq airlookState 0 GoToInt
+beq rAirlockState 0 GoToInt
 
 GoToExt:
 lb pressInt kGasSensor Pressure Maximum # save internal pressure
@@ -111,7 +111,7 @@ div r0 r2 r1
 sb kSlider Setting r0
 blt r2 r1 WaitPressurization
 StopPressurization:
-select airlookState airlookState 0 1
+select rAirlockState rAirlockState 0 1
 sbn kPrefHashAirVent rFrontAirHashName On 0
 yield
 sb kSlider On 0
