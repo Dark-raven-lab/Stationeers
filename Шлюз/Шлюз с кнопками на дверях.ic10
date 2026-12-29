@@ -5,7 +5,7 @@ define kSkipExternalPressurization 0 # Skip pressurization stage
 alias DoorInt d0 # REQUIRED
 alias DoorExt d1 # REQUIRED
 alias Led d2 # OPTIONAL
-alias OccupancySensor d3 # OPTIONAL
+alias OccupancySensor d3 # OPTIONAL (suit check)
 define kGasSensor -1252983604 # GAS SENSORS
 define kSlider 576516101 # LED SLIDERS (for visible pressure)
 define kHashAirVent -1129453144 # AIR VENTS
@@ -18,7 +18,6 @@ alias rAirlockState r12
 alias rFrontAirHashName r10
 alias rBackAirHashName r9
 alias rEnable r8
-alias rSensorState r7
 s DoorInt Mode 1 # logic mode
 s DoorExt Mode 1
 Init:
@@ -39,12 +38,6 @@ s db Setting rAirlockState
 l r0 DoorInt Setting
 l r1 DoorExt Setting
 or rEnable r0 r1
-brdns OccupancySensor 6 # Sensor not found
-l r1 OccupancySensor Activate
-breq r1 rSensorState 4 # State not changed
-move rSensorState r1
-sgtz r1 r1 # Binary check
-max rEnable rEnable r1
 beqz rEnable Loop
 seqz r6 rAirlockState # dr6 - back door (from)
 move r5 rAirlockState # dr5 - front door (to)
