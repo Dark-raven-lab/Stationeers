@@ -47,7 +47,7 @@ j ra
 
 O2Controll:
 l r0 GasSensor RatioOxygen # O2
-select Min O2Enable 1 4
+select Min O2Enable 0.01 0.04 # off < 1%, on > 4%
 sgt O2Enable r0 Min # 1 = op2 > op3
 s FilterO2 On O2Enable
 j ra
