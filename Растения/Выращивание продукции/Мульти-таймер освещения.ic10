@@ -1,6 +1,7 @@
 # SETTINGS
 define kHashGrowlight -1758710260
 define kHashDisplay -815193061
+define kHashToggle 321604921
 # REGISTERS
 alias rMaxStack r13
 alias rDayTime r12
@@ -11,8 +12,6 @@ alias rLightState r8
 Init:
 jal SetGroups
 move rMaxStack sp
-div r0 rMaxStack 5
-s db Setting r0
 Reset:
 move sp rMaxStack
 yield
@@ -24,34 +23,39 @@ pop rTime # 3
 pop rDayTime # 2
 pop rNightTime # 1
 pop rName # 0
-Loop:
+lbn r1 kHashToggle rName Setting Average
+select r1 r1 1 0 # no toggle (NaN) -> 1
 lbn r0 kHashGrowlight rName On Average
-breq r0 rLightState 2 # skip reset
-move rTime 0 # reset state
+breq r0 rLightState 2 # timer started
+move rTime 0 # reset timer
 TimerControl:
 bgtz rTime TimerUpdate
-select rTime rLightState rNightTime rDayTime # new timer
-seqz rLightState rLightState
+select rTime rLightState rNightTime rDayTime # select time
+seqz rLightState rLightState # revert signal
+select rLightState r1 rLightState 0
 sbn kHashGrowlight rName On rLightState
 TimerUpdate:
 sub rTime rTime 1
+select rTime r1 rTime 0
 add sp sp 3 # 0 -> 3
 push rTime # -> 4
 push rLightState # -> 5
 sub sp sp 5 # 5 -> 0
+sbn kHashDisplay rName On r1 # off with group
+sbn kHashDisplay rName Mode 7
 sbn kHashDisplay rName Setting rTime
 j ReadStack
 
-# GROUPS GROULIGHT CONTROL
+# GROUPS GROWLIGHT CONTROL
 SetGroups:
 # 1
-push HASH("Grow Light 1") # Name
-push 200 # Secongds dark
-push 300 # Secongds light
+push HASH("Grow Light 600:300") # Name
+push 300 # Seconds dark
+push 600 # Seconds light
 add sp sp 2 # Timer and last state
 # 2
-push HASH("Grow Light 2") # Name
+push HASH("Grow Light 300:200") # Name
 push 200 # Time dark
-push 500 # Time light
+push 300 # Time light
 add sp sp 2 # Timer and last state
 j ra
