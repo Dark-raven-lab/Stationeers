@@ -71,9 +71,6 @@ s Filter Mode r0
 
 # PUMP
 brdns Pump 2
-
-
-
 s Pump On r0
 
 slt r2 ratio kRatioFilter # RATIO
