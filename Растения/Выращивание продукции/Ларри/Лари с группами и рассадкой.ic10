@@ -52,11 +52,15 @@ j loop
 Harvest:
 jal MoveToNextIndex
 ls r0 dLarry 255 Occupied
-beqz r0 Harvest # this tray is empty
+beqz r0 NextTray # this tray is empty
 ls r0 dLarry 255 Mature
 ls r1 dLarry 255 Seeding
 add r0 r0 r1
-blez r0 Harvest # it is not ready
+bgtz r0 HarvestTray # it is ready
+NextTray:
+blt rTargetIndex rEndIndex Harvest
+j loop # end of group, next pass starts from the first tray
+HarvestTray:
  s dLarry Activate 1
  jal Wait
  ls r0 dLarry 255 Mature
