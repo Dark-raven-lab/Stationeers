@@ -9,12 +9,13 @@ alias rPos r14
 alias rDropHash r13
 alias rFertHash r12
 alias rFertPos r11
-clr db # 200 + position = chute bins, 400 + position = trays
+clr db # position = chute bins, 400 + position = trays
 move rPos 0
 Scan:
 add rPos rPos 1
 s dLarry Setting rPos
 l r0 dLarry Setting
+select r9 r0 200 rPos # r9 = ring length, 200 = not a ring
 bne r0 rPos loop # end of the rail
 jal Wait
 mod r1 rPos 10 # rHash = HASH("T" + rPos), CRC32
@@ -45,7 +46,7 @@ seq r1 r5 kFertHash
 select rFertPos r1 rPos rFertPos
 select rFertHash r1 rHash rFertHash
 seq r1 r5 kDropHash
-select r0 r1 200 0
+select r0 r1 0 200
 seq r1 r5 kTrayHash
 select r0 r1 400 r0
 add r0 r0 rPos
@@ -62,7 +63,6 @@ sbn kLedHash HASH("LED Display (TargetIndex)") Setting rPos
 lbns r0 kTrayHash rHash 0 Occupied Sum
 select r1 r0 Color.Green Color.Orange
 sbn kLedHash HASH("LED Display (TargetIndex)") Color r1
-beqz r0 loop
 lbns r0 kTrayHash rHash 0 Mature Sum
 lbns r1 kTrayHash rHash 0 Seeding Sum # -1 = no seeds yet
 select r1 kWaitSeeds r1 0
@@ -77,16 +77,16 @@ sub r4 r4 1
 min r0 r0 r4
 brgtz r0 -4 # harvest again
 DropPlant:
-add r1 rPos 200
 move r2 0
 add r2 r2 1 # look for the nearest chute bin
-sub r0 r1 r2
+sub r0 rPos r2
+mod r0 r0 r9
 get rDropHash db r0
-brnez rDropHash 4 # found
-add r0 r1 r2
+brnez rDropHash 5 # found
+add r0 rPos r2
+mod r0 r0 r9
 get rDropHash db r0
-breqz rDropHash -6 # next distance
-sub r0 r0 200
+breqz rDropHash -8 # next distance
 s dLarry Setting r0
 jal Wait
 WaitDrop:
