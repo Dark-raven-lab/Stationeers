@@ -40,8 +40,8 @@ j Main
 ToxinControll:
 l r0 GasSensor RatioPollutant # High X
 l r1 GasSensor RatioVolatiles # Hign H2
-and r0 r0 r1 # r3 = X + H2
-sgtz r0 r0 # if r3 > 0
+add r0 r0 r1 # r0 = X + H2
+sgtz r0 r0 # if r0 > 0
 s FilterToxin On r0
 j ra
 
