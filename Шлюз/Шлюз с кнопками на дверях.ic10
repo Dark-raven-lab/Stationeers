@@ -9,8 +9,6 @@ alias OccupancySensor d3 # OPTIONAL
 define kGasSensor -1252983604 # GAS SENSORS
 define kSlider 576516101 # LED SLIDERS (for visible pressure)
 define kHashAirVent -1129453144 # AIR VENTS
-define kHashNameVentExt HASH("Ext.Active Vent")
-define kHashNameVentInt HASH("Int.Active Vent")
 define kFlickerLamp -1535893860 # FLICKER LAMPS (OPTIONAL)
 define kSpeaker -828056979 # SPEAKERS (OPTIONAL)
 alias pressInt r15
@@ -57,21 +55,24 @@ select pressOut rAirlockState pressExt pressInt
 select r0 rAirlockState kSkipExternalPressurization kSkipInternalPressurization
 select pressOut r0 0 pressOut # 0 - skip pressurization
 sb kSpeaker Mode 9
-select rFrontAirHashName rAirlockState kHashNameVentExt kHashNameVentInt
-select rBackAirHashName rAirlockState kHashNameVentInt kHashNameVentExt
+select rFrontAirHashName rAirlockState HASH("Ext.Active Vent") HASH("Int.Active Vent")
+select rBackAirHashName rAirlockState HASH("Int.Active Vent") HASH("Ext.Active Vent")
 jal ToggleDevices
 s dr6 On 1
 s dr6 Open 0 # close door
 s dr5 Lock 1
 sleep 1 # wait close door
-jal AirlockCycle
-s dr5 Open 1
-sleep 1 # wait open door
-s dr6 On 1
-s dr5 On 0
-s dr5 Setting 0
-j Loop
-AirlockCycle:
+breqz rAirlockState 11 # way inside - no suit check
+brdns OccupancySensor 10 # Sensor not found
+l r2 OccupancySensor Activate # people in airlock
+move r1 18 # sensor memory size
+sub r1 r1 1
+get r0 OccupancySensor r1
+and r0 r0 65535 # slot * 256 + opcode
+seq r0 r0 770 # opcode 2, slot 3 - suit
+sub r2 r2 r0
+brgtz r1 -5
+bgtz r2 Init # someone without suit - cancel
 lb r1 kGasSensor Pressure Maximum
 sbn kHashAirVent rBackAirHashName Mode 1 # Set depressure mode
 sbn kHashAirVent rBackAirHashName On 1 # Enable decompression
@@ -104,16 +105,23 @@ sb kSlider Setting r0
 blt r2 r1 WaitPressurization
 StopPressurization:
 move rEnable 0
+jal ToggleDevices
+s dr5 Open 1
+sleep 1 # wait open door
+s dr6 On 1
+s dr5 On 0
+s dr5 Setting 0
+j Loop
 ToggleDevices:
 s DoorInt Lock 0
 s DoorExt Lock 0
 s DoorInt Setting 0
 s DoorExt Setting 0
 sb kHashAirVent On 0
-sb kHashAirVent Lock rEnable # lock / unlock AirVent
-sb kFlickerLamp On rEnable # enable / disable Flash Light
-sb kSpeaker On rEnable # enable / disable Speaker
-sb kSlider On rEnable # enable / disable Sliders
+sb kHashAirVent Lock rEnable
+sb kFlickerLamp On rEnable
+sb kSpeaker On rEnable
+sb kSlider On rEnable
 brdns Led 3 # enable lamp if connected
 select r0 rEnable Color.Red Color.Orange
 s Led Color r0
