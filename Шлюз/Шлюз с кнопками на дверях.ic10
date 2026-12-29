@@ -13,7 +13,6 @@ define kHashNameVentExt HASH("Ext.Active Vent")
 define kHashNameVentInt HASH("Int.Active Vent")
 define kFlickerLamp -1535893860 # FLICKER LAMPS (OPTIONAL)
 define kSpeaker -828056979 # SPEAKERS (OPTIONAL)
-# REGISTERS
 alias pressInt r15
 alias pressExt r14
 alias pressOut r13
@@ -49,34 +48,28 @@ move rSensorState r1
 sgtz r1 r1 # Binary check
 max rEnable rEnable r1
 beqz rEnable Loop
-beq rAirlockState 0 GoToInt
-GoToExt:
-lb pressInt kGasSensor Pressure Maximum # Save pressure
-select pressOut kSkipExternalPressurization 0 pressExt
-alias DoorBack d0 # interior door
-alias DoorFront d1 # exterior door
-j AirlockStart
-GoToInt:
-lb pressExt kGasSensor Pressure Maximum # Save pressure
-select pressOut kSkipInternalPressurization 0 pressInt
-alias DoorBack d1 # exterior door
-alias DoorFront d0 # interior door
-AirlockStart:
+seqz r6 rAirlockState # dr6 - back door (from)
+move r5 rAirlockState # dr5 - front door (to)
+lb r0 kGasSensor Pressure Maximum # Save pressure
+select pressInt rAirlockState r0 pressInt
+select pressExt rAirlockState pressExt r0
+select pressOut rAirlockState pressExt pressInt
+select r0 rAirlockState kSkipExternalPressurization kSkipInternalPressurization
+select pressOut r0 0 pressOut # 0 - skip pressurization
 sb kSpeaker Mode 9
 select rFrontAirHashName rAirlockState kHashNameVentExt kHashNameVentInt
 select rBackAirHashName rAirlockState kHashNameVentInt kHashNameVentExt
-AirlockMain:
 jal ToggleDevices
-s DoorBack On 1
-s DoorBack Open 0 # close door
-s DoorFront Lock 1
+s dr6 On 1
+s dr6 Open 0 # close door
+s dr5 Lock 1
 sleep 1 # wait close door
 jal AirlockCycle
-s DoorFront Open 1
+s dr5 Open 1
 sleep 1 # wait open door
-s DoorBack On 1
-s DoorFront On 0
-s DoorFront Setting 0
+s dr6 On 1
+s dr5 On 0
+s dr5 Setting 0
 j Loop
 AirlockCycle:
 lb r1 kGasSensor Pressure Maximum
@@ -84,16 +77,15 @@ sbn kHashAirVent rBackAirHashName Mode 1 # Set depressure mode
 sbn kHashAirVent rBackAirHashName On 1 # Enable decompression
 WaitDecompression:
 yield
-l r0 DoorBack Setting
+l r0 dr6 Setting
 beq r0 1 Init # If back door pressed - cancel
 lb r2 kGasSensor Pressure Maximum
 div r0 r2 r1
 sb kSlider Setting r0
 bgtz r2 WaitDecompression # if press != 0 return
 yield
-Pressurization:
-s DoorBack On 0
-s DoorFront Lock 0
+s dr6 On 0
+s dr5 Lock 0
 seqz rAirlockState rAirlockState # invert state
 sbn kHashAirVent rBackAirHashName On 0 # STOP DEPRESSURE
 beqz pressOut StopPressurization
@@ -101,7 +93,7 @@ sbn kHashAirVent rFrontAirHashName Mode 0 # Set pressurize mode
 sbn kHashAirVent rFrontAirHashName On 1 # Enable pressurizing
 WaitPressurization:
 yield
-l r0 DoorFront Setting
+l r0 dr5 Setting
 beq r0 1 StopPressurization # If front door pressed - exit
 mul r0 pressOut kExceedingPressure # Calculate boost pressure
 sbn kHashAirVent rFrontAirHashName PressureExternal r0
