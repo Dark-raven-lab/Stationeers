@@ -4,12 +4,12 @@ define kSkipInternalPressurization 0 # Skip pressurization stage
 define kSkipExternalPressurization 0 # Skip pressurization stage
 alias DoorInt d0 # REQUIRED
 alias DoorExt d1 # REQUIRED
-alias Led d2 # OPTIONAL
 alias OccupancySensor d3 # OPTIONAL (suit check)
 define kHashAirVent 938836756 # AIR VENTS
 define kFlickerLamp -1535893860 # FLICKER LAMPS (OPTIONAL)
 define kSlider 576516101 # LED SLIDERS (for visible pressure)
 define kSpeaker -828056979 # SPEAKERS (OPTIONAL)
+define kLed 1944485013 # LEDS (OPTIONAL)
 alias pressInt r15
 alias pressExt r14
 alias pressOut r13
@@ -19,6 +19,7 @@ alias rBackAirHashName r9
 alias rEnable r8
 s DoorInt Mode 1 # logic mode
 s DoorExt Mode 1
+sb kLed On 1
 Init:
 move rEnable 0
 s DoorInt On 1 # power on to move
@@ -114,7 +115,6 @@ sb kHashAirVent Lock rEnable
 sb kFlickerLamp On rEnable
 sb kSpeaker On rEnable
 sb kSlider On rEnable
-brdns Led 3 # enable lamp if connected
-select r0 rEnable Color.Red Color.Orange
-s Led Color r0
+select r0 rEnable Color.Red Color.Orange # red - cycle, orange - ready
+sb kLed Color r0
 j ra
