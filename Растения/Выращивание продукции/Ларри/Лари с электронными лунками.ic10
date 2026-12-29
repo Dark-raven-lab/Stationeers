@@ -1,106 +1,128 @@
-# SETTINGS
-define kIndexFertilizer 13
-define kIndexDrop 12
 define kWaitSeeds 1 # 1 - wait seeds, 0 - not wait seeds
-# DEVICES
-alias dLarry d0
-alias dDrop d1
-alias dFertilizer d2
-define kTrayHash -1841632400
-# REGISTERS
-alias rNameHash r14
-alias rTargetIndex r13
-Init:
-jal Setup
-move r15 sp
-sbn -815193061 HASH("LED Display (MaxIndex)") Setting r15
-reset:
-move sp r15
+alias dLarry d0 # name trays and chute bins by rail position: T1 ... T99
+define kTrayHash HASH("StructureHydroponicsTrayData")
+define kDropHash HASH("StructureChuteBin")
+define kFertHash HASH("StructureChuteExportBin")
+define kLedHash -815193061
+alias rHash r15 # hash of the name T<position>
+alias rPos r14
+alias rDropHash r13
+alias rFertHash r12
+alias rFertPos r11
+clr db # 200 + position = chute bins, 400 + position = trays
+move rPos 0
+Scan:
+add rPos rPos 1
+s dLarry Setting rPos
+l r0 dLarry Setting
+bne r0 rPos loop # end of the rail
+jal Wait
+mod r1 rPos 10 # rHash = HASH("T" + rPos), CRC32
+mul r1 r1 255.9
+div r0 rPos 10
+add r0 r0 r1
+add r0 r0 12336.5 # two digits as text
+slt r1 rPos 10
+select r1 r1 1709400587 3689355279
+xor rHash r0 r1
+move r2 16
+and r1 rHash 1 # next bit
+srl rHash rHash 1
+mul r1 r1 3988292384
+xor rHash rHash r1
+sub r2 r2 1
+brgtz r2 -5 # to next bit
+sll rHash rHash 22 # to signed
+sra rHash rHash 22
+sleep 1 # Larry needs a tick to see the device
+l r5 dLarry TargetPrefabHash
+lbn r0 r5 rHash PrefabHash Sum
+seq r0 r0 r5 # exactly one device has this name
+select r1 r0 Color.Green Color.Red # red = wrong name
+sbn kLedHash HASH("LED Display (TargetIndex)") Color r1
+select rHash r0 rHash 0
+seq r1 r5 kFertHash
+select rFertPos r1 rPos rFertPos
+select rFertHash r1 rHash rFertHash
+seq r1 r5 kDropHash
+select r0 r1 200 0
+seq r1 r5 kTrayHash
+select r0 r1 400 r0
+add r0 r0 rPos
+poke r0 rHash
+j Scan
 loop:
-sbn -815193061 HASH("LED Display (SettingIndex)") On 0 # DEBUG
-beqz sp reset
+mod rPos rPos 99
+add rPos rPos 1
+add r0 rPos 400
+get rHash db r0
+beqz rHash loop # no tray here
 yield
-pop rNameHash
-sub rTargetIndex r15 sp # set rTargetIndex
-add rTargetIndex rTargetIndex 2 # correct count chutes
-brgt rTargetIndex kIndexFertilizer 2
-sub rTargetIndex rTargetIndex 1 # corecting
-brgt rTargetIndex kIndexDrop 2
-sub rTargetIndex rTargetIndex 1 # corecting
-sbn -815193061 HASH("LED Display (TargetIndex)") Setting rTargetIndex # DEBUG
-s db Setting rTargetIndex
-checking:
-lbn r0 kTrayHash rNameHash PrefabHash 1
-seqz r0 r0
-select r1 r0 Color.Red Color.Orange
-lbns r0 kTrayHash rNameHash 0 Occupied 1
-select r1 r0 Color.Green r1
-sbn -815193061 HASH("LED Display (TargetIndex)") Color r1
+sbn kLedHash HASH("LED Display (TargetIndex)") Setting rPos
+lbns r0 kTrayHash rHash 0 Occupied Sum
+select r1 r0 Color.Green Color.Orange
+sbn kLedHash HASH("LED Display (TargetIndex)") Color r1
 beqz r0 loop
-lbns r0 kTrayHash rNameHash 0 Mature 1
-lbns r1 kTrayHash rNameHash 0 Seeding 1
+lbns r0 kTrayHash rHash 0 Mature Sum
+lbns r1 kTrayHash rHash 0 Seeding Sum # -1 = no seeds yet
 select r1 kWaitSeeds r1 0
-add r2 r0 r1
-bgt r2 0 harvest
-j loop
-harvest:
-sbn -815193061 HASH("LED Display (SettingIndex)") On 1 # DEBUG
-s dLarry Setting rTargetIndex
+add r0 r0 r1
+blez r0 loop
+s dLarry Setting rPos
 jal Wait
-jal ActivateLarry
-lbns r0 kTrayHash rNameHash 0 Mature 1
-brgtz r0 -2
+move r4 20 # max attempts, if hands are full
+jal ActivateLarry # harvest
+lbns r0 kTrayHash rHash 0 Mature Sum
+sub r4 r4 1
+min r0 r0 r4
+brgtz r0 -4 # harvest again
 DropPlant:
-s dLarry Setting kIndexDrop
+add r1 rPos 200
+move r2 0
+add r2 r2 1 # look for the nearest chute bin
+sub r0 r1 r2
+get rDropHash db r0
+brnez rDropHash 4 # found
+add r0 r1 r2
+get rDropHash db r0
+breqz rDropHash -6 # next distance
+sub r0 r0 200
+s dLarry Setting r0
 jal Wait
-jal ActivateLarry # DROP PLANT
-s dDrop Open 0
-ls r0 dLarry 0 Occupied # check hands
-lbns r1 kTrayHash rNameHash 0 Occupied 1
-and r0 r0 r1
-beq r0 1 DropPlant # DROP SEED
-fertilizer:
-lbns r0 kTrayHash rNameHash 1 Occupied 1 # fertilizer in tray
-bgtz r0 plant
- ls r0 dFertilizer 0 Occupied # check fertilizers
- beqz r0 plant # no fertilizers
-  s dLarry Setting kIndexFertilizer
-  jal Wait
-  jal ActivateLarry # take fertilizer
-plant:
-ls r0 dLarry 0 Occupied # check hands
-beqz r0 reset # exit if hands empty
-s dLarry Setting rTargetIndex # move to tray
-jal Wait
-jal ActivateLarry # planting seed or fertilizer
+WaitDrop:
+yield
+lbn r0 kDropHash rDropHash Open Sum
+beqz r0 WaitDrop # chute bin is busy
+jal ActivateLarry
+sbn kDropHash rDropHash Open 0
 ls r0 dLarry 0 Occupied
-brnez r0 -2 # repeat planting seed or fertilizer
-j fertilizer
+lbns r1 kTrayHash rHash 0 Occupied Sum
+and r0 r0 r1
+bnez r0 WaitDrop # tray is busy, drop seeds too
+Fertilizer:
+beqz rFertHash Plant # no fertilizer bin on the rail
+lbns r0 kTrayHash rHash 1 Occupied Sum
+bnez r0 Plant # already in tray
+lbns r0 kFertHash rFertHash 0 Occupied Sum
+beqz r0 Plant # no fertilizers
+s dLarry Setting rFertPos
+jal Wait
+jal ActivateLarry # take fertilizer
+Plant:
+ls r0 dLarry 0 Occupied
+beqz r0 loop # hands are empty
+s dLarry Setting rPos
+jal Wait
+jal ActivateLarry # plant seed or fertilizer
+lbns r0 kTrayHash rHash 0 Occupied Sum
+beqz r0 Plant
+ls r0 dLarry 0 Occupied
+bnez r0 DropPlant # extra seeds
+j Fertilizer
 ActivateLarry:
 s dLarry Activate 1
 Wait:
 yield
-l r0 dLarry Setting
-sbn -815193061 HASH("LED Display (SettingIndex)") Setting r0 # DEBUG
 l r0 dLarry Idle
-beqz r0 Wait # return if not idle
-j ra
-
-Setup:
-push HASH("T18")
-push HASH("T17")
-push HASH("T16")
-push HASH("T15")
-push HASH("T14")
-push HASH("T11")
-push HASH("T10")
-push HASH("T9")
-push HASH("T8")
-push HASH("T7")
-push HASH("T6")
-push HASH("T5")
-push HASH("T4")
-push HASH("T3")
-push HASH("T2")
-push HASH("T1")
+beqz r0 Wait
 j ra
