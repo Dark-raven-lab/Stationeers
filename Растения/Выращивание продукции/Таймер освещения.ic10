@@ -2,6 +2,9 @@
 define kTIMENIGHT 300
 define kTIMELIGHT 600
 define kGROWLIGHHASH -1758710260
+# DEVICES
+alias dToggle d0 # optional
+alias dDisplay d1 # optional
 # REGISTERS
 alias rGrowLight r15
 alias rCounter r14
@@ -11,14 +14,23 @@ move rCounter 0
 loop:
 yield
 yield
+move rEnabled 1 # no toggle -> always on
+brdns dToggle 2
+    l rEnabled dToggle Setting
 lb r0 kGROWLIGHHASH On Average
 breq r0 rGrowLight 2 # skip reset
     move rCounter 0 # reset state
 # timer control
-brgtz rCounter 4
+brgtz rCounter 5
     select rCounter rGrowLight kTIMENIGHT kTIMELIGHT # new timer
     seqz rGrowLight rGrowLight # 1 if = 0
+    select rGrowLight rEnabled rGrowLight 0 # keep off if disabled
     sb kGROWLIGHHASH On rGrowLight
 sub rCounter rCounter 1
+select rCounter rEnabled rCounter 0
 s db Setting rCounter
+brdns dDisplay 4
+    s dDisplay On rEnabled # off with light
+    s dDisplay Mode 7 # seconds
+    s dDisplay Setting rCounter
 j loop
