@@ -1,16 +1,8 @@
-# Satellite dish controller    CowsAreEvil
-# Will scan the sky for traders and interrogate
+# Satellite dish controller, scans for traders and interrogates. By CowsAreEvil
 alias dish d0 #Small, medium or large dish
 alias lcd d1 #LED Green-scanning Blue-tracking White-contacting
 alias dial d2 #Optional for eTrade
-alias stepv r5
-alias steph r6
-alias strength r7
-alias newstrength r8
-alias trader r10
-alias traderID r11
-move stepv 1
-move steph 1
+define kRad 0.01745329252 #degrees to radians
 push 0
 push HASH("OreTrader")
 push HASH("AlloyTrader")
@@ -28,89 +20,96 @@ s lcd Mode 10
 s dish On 1
 brdns dial 2
 s dial Mode 12
-# Scan the sky for contacts
-seek:
+seek: # Scan the sky for contacts
 s dish BestContactFilter -1
 s lcd Setting STR("SCAN")
 sleep 5
-l traderID dish SignalID
 move sp 0
 brdns dial 2
 l sp dial Setting
 add sp sp 1
-peek trader
-l strength dish SignalStrength
-sgtz r0 strength #is signal found
-l r1 dish InterrogationProgress
-slez r1 r1 #has it not been contacted
-and r0 r0 r1
-l r1 dish ContactTypeId
-breqz trader 3 #is a trader type selected
-seq r1 r1 trader
-and r0 r0 r1
-bgtz r0 htrack #contact found
-#still here then nothing found
-movedish:
-l r0 dish Horizontal
-add r0 r0 30
-s dish Horizontal r0
-blt r0 360 wait
-l r0 dish Vertical
-add r0 r0 15
-brlt r0 90 2
-move r0 15
-s dish Vertical r0
-wait:
-yield
-l r0 dish Idle
-beqz r0 wait
-j seek
-#Contact found. Aim dish horizontal
-htrack:
-s dish BestContactFilter traderID
+peek r10 #wanted trader type, 0 = any
+l r0 dish SignalStrength
+blez r0 movedish #no signal
+l r0 dish InterrogationProgress
+bgtz r0 movedish #already contacted
+l r0 dish ContactTypeId
+breqz r10 2
+bne r0 r10 movedish #wrong type
+l r0 dish SignalID #Contact found
+s dish BestContactFilter r0
 s lcd Setting STR("MOVE")
 l r0 dish MinimumWattsToContact
 l r1 dish WattsReachingContact
 ble r0 r1 contact #Contact possible
 l r1 dish Setting
 bgt r0 r1 movedish #Not enough power give up
-l r0 dish Horizontal
-div r1 strength 4
-mul r1 r1 steph
-add r0 r0 r1
+l r2 dish Horizontal #r2, r3 = angles at the first reading
+l r3 dish Vertical #0 is up, 90 is horizon
+max r3 r3 10
+min r3 r3 80
+s dish Vertical r3
+jal measure #1: r2, r3
+move r4 r0
+add r1 r2 10
+s dish Horizontal r1
+jal measure #2: r2+10, r3
+move r5 r0
+s dish Horizontal r2
+add r1 r3 10
+s dish Vertical r1
+jal measure #3: r2, r3+10
+mul r1 r1 kRad
+mul r3 r3 kRad
+sin r6 r1
+mul r6 r6 r4
+sin r9 r3
+mul r8 r0 r9
+sub r6 r6 r8 #r6 = part pointing up
+cos r7 r3
+mul r7 r7 r0
+cos r1 r1
+mul r1 r1 r4
+sub r7 r7 r1 #r7 = part along r2
+sub r0 r5 r4
+div r0 r0 r9
+mul r1 r7 0.08748866353 #tan(10/2)
+add r0 r0 r1 #r0 = part across r2
+atan2 r0 r0 r7
+cos r1 r0
+div r1 r7 r1 #r1 = horizontal part
+div r0 r0 kRad
+add r0 r0 r2
 s dish Horizontal r0
-hwait:
-yield
-l r0 dish InterrogationProgress
-bgtz r0 seek #already found
-l r0 dish SignalID
-beq r0 -1 seek #trader gone
-l newstrength dish SignalStrength
-beq newstrength -1 hwait #wait for signal
-sle r0 newstrength strength
-move strength newstrength
-beq r0 1 vtrack
-mul steph steph -1
-j htrack
-#Contact found. aim dish vertical
-vtrack:
-l r0 dish Vertical
-div r1 strength 4
-mul r1 r1 stepv
-add r0 r0 r1
+atan2 r0 r1 r6
+div r0 r0 kRad
 s dish Vertical r0
-vwait:
+j wait #dish aimed, seek will make contact
+measure: #r0 = cos of the angle to trader
 yield
-l r0 dish SignalID
-beq r0 -1 seek
-l newstrength dish SignalStrength
-beq newstrength -1 vwait
-sle r0 newstrength strength
-move strength newstrength
-beq r0 1 htrack
-mul stepv stepv -1
-j vtrack
-#Within contact range so make contact
+l r0 dish Idle
+beqz r0 measure
+l r0 dish InterrogationProgress
+bnez r0 seek #gone or already contacted
+l r0 dish SignalStrength
+bltz r0 measure #wait for signal
+mul r0 r0 kRad
+cos r0 r0
+j ra
+movedish: #nothing found, next grid position r11, r12
+add r11 r11 30
+brlt r11 360 5
+move r11 0
+add r12 r12 15
+brlt r12 90 2
+move r12 15
+s dish Horizontal r11
+s dish Vertical r12
+wait:
+yield
+l r0 dish Idle
+beqz r0 wait
+j seek
 contact:
 s lcd Setting STR("LINK")
 s dish Activate 1
