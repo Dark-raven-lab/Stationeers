@@ -88,9 +88,8 @@ mod r0 r0 r9
 get rDropHash db r0
 breqz rDropHash -8 # next distance
 s dLarry Setting r0
-jal Wait
 WaitDrop:
-yield
+jal Wait
 lbn r0 kDropHash rDropHash Open Sum
 beqz r0 WaitDrop # chute bin is busy
 jal ActivateLarry
@@ -100,7 +99,6 @@ lbns r1 kTrayHash rHash 0 Occupied Sum
 and r0 r0 r1
 bnez r0 WaitDrop # tray is busy, drop seeds too
 Fertilizer:
-beqz rFertHash Plant # no fertilizer bin on the rail
 lbns r0 kTrayHash rHash 1 Occupied Sum
 bnez r0 Plant # already in tray
 lbns r0 kFertHash rFertHash 0 Occupied Sum
