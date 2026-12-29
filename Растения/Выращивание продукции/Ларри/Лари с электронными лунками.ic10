@@ -58,7 +58,7 @@ add rPos rPos 1
 add r0 rPos 400
 get rHash db r0
 beqz rHash loop # no tray here
-yield
+jal Wait
 sbn kLedHash HASH("LED Display (TargetIndex)") Setting rPos
 lbns r0 kTrayHash rHash 0 Occupied Sum
 select r1 r0 Color.Green Color.Orange
@@ -90,8 +90,7 @@ breqz rDropHash -8 # next distance
 s dLarry Setting r0
 WaitDrop:
 jal Wait
-lbn r0 kDropHash rDropHash Open Sum
-beqz r0 WaitDrop # chute bin is busy
+beqz r1 WaitDrop # chute bin is busy
 jal ActivateLarry
 sbn kDropHash rDropHash Open 0
 ls r0 dLarry 0 Occupied
@@ -120,7 +119,10 @@ j Fertilizer
 ActivateLarry:
 s dLarry Activate 1
 Wait:
-yield
+yield # returns r1 = 1, if the chute bin is open
+lbn r1 kDropHash rDropHash Open Sum
+seqz r0 r1
+sbn kDropHash rDropHash On r0 # power only while it is closed
 l r0 dLarry Idle
 beqz r0 Wait
 j ra
