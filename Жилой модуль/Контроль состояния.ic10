@@ -1,24 +1,22 @@
-# Settings
-define kPressure 101 # kPa
-define kPressVar 5 # +-
-define kTemperature 23 # C
-define kTempVar 2 # +-
-# Const devices name
+define kPressure 101 # kPa, room pressure to keep
+define kPressVar 5 # +- kPa, allowed deviation before vents start
+define kTemperature 23 # C, room temperature to keep
+define kTempVar 2 # +- C, allowed deviation before cooler/heater start
+# Names of devices, set them with the labeller
 define kNAMELEDTEMP HASH("Led Temperature") # warning LED
 define kNAMELEDPESS HASH("Led Pressure") # warning LED
-define kNAMELEDAIR HASH("Led Air") # warning LED
+define kNAMELEDAIR HASH("Led Air") # warning LED, toxins
 define kNAMEVENTIN HASH("Active Vent Supply") # add gas
 define kNAMEVENTOUT HASH("Active Vent Waste") # remove gas
-# Const devices
 define kACTVENTHASH -1129453144
 define kLEDLAMPHASH 1944485013
 define kGASSENSORHASH -1252983604
-# Manual devices
-alias ExtMemory d0
-alias Cooler d3
-alias Heater d4
-# Params
+alias ExtMemory d0 # Logic Memory of this room for the alert system
+alias Refill d1 # Switch (optional): 1 - add gas at any temperature
+alias Cooler d3 # (optional)
+alias Heater d4 # (optional)
 alias press r15
+alias status r14 # alert code, last one wins
 alias hot r13
 alias cold r12
 alias pressHigh r11
@@ -26,17 +24,17 @@ alias pressLow r10
 alias tempNorm r9
 Main:
 yield
-s ExtMemory Setting 2 # state ok
+move status 2 # state ok
 lb press kGASSENSORHASH Pressure Average
 lb r1 kGASSENSORHASH RatioOxygen Average
 mul r1 press r1
 brgt r1 40 2 # Oxygen Control
-    s ExtMemory Setting 3 # Warning only LED
+    move status 3 # Warning only LED
 lb r0 kGASSENSORHASH RatioCarbonDioxide Average # CarbonDioxide Control
-brgt r0 0.01 2
-    s ExtMemory Setting 3 # Warning only LED
+brgt r0 0.01 2 # too low CO2 is bad for plants
+    move status 3 # Warning only LED
 brlt r0 0.4 2
-    s ExtMemory Setting 064404 # Warning LED + VOICE
+    move status 064404 # Warning LED + VOICE
 # TEMPERATURE CONTROL:
 add r1 kTemperature kTempVar # max
 sub r2 kTemperature kTempVar # min
@@ -56,12 +54,11 @@ move r3 r0 # current value
 move r4 10 # minimum
 move r5 45 # maximum
 jal Calculate
-breqz r2 4 # 2 - Light Green
-    select r1 r1 064204 064104 # ALERT TEMP LOW OR HIGH + LED
-    s ExtMemory Setting r1
-    move r0 Color.Red
+select r1 r1 064204 064104 # ALERT TEMP LOW OR HIGH + LED
+select status r2 r1 status
+select r0 r2 Color.Red r0
 sbn kLEDLAMPHASH kNAMELEDTEMP Color r0
-sne r0 r0 2 # Color.Red
+sne r0 r0 2 # LED is off if green
 sbn kLEDLAMPHASH kNAMELEDTEMP On r0
 # PRESSURE CONTROL
 add r1 kPressure kPressVar # max pressure
@@ -74,21 +71,24 @@ sbn kACTVENTHASH kNAMEVENTOUT Mode 1
 sbn kACTVENTHASH kNAMEVENTOUT On pressHigh
 sbn kACTVENTHASH kNAMEVENTIN Mode 0
 sbn kACTVENTHASH kNAMEVENTIN PressureInternal kPressure
-and r0 pressLow tempNorm
+move r5 0
+brdns Refill 2
+l r5 Refill Setting
+or r0 tempNorm r5 # vacuum is 0 K, only Refill can start supply
+and r0 pressLow r0
 sbn kACTVENTHASH kNAMEVENTIN On r0
 # message
 move r3 press # current value
 move r4 50 # minimum
 move r5 150 # maximum
 jal Calculate
-breqz r2 4 # 2 - Light Green
-    select r1 r1 064004 063904 # ALERT PRESS LOW OR HIGH + LED
-    s ExtMemory Setting r1
-    move r0 Color.Red
+select r1 r1 064004 063904 # ALERT PRESS LOW OR HIGH + LED
+select status r2 r1 status
+select r0 r2 Color.Red r0
 sbn kLEDLAMPHASH kNAMELEDPESS Color r0
 sne r0 r0 2
 sbn kLEDLAMPHASH kNAMELEDPESS On r0
-ToxinControl:
+# TOXIN CONTROL
 lb r1 kGASSENSORHASH RatioPollutant Average
 lb r2 kGASSENSORHASH RatioMethane Average
 lb r3 kGASSENSORHASH RatioNitrousOxide Average
@@ -101,27 +101,22 @@ select r2 r1 Color.Red r2
 sbn kLEDLAMPHASH kNAMELEDAIR Color r2
 sne r2 r2 2
 sbn kLEDLAMPHASH kNAMELEDAIR On r2
-breqz r1 2
-    s ExtMemory Setting 064304 # ALERT toxin detected
-FireControl:
+select status r1 064304 status # ALERT toxin detected
+# FIRE CONTROL
 lb r0 kGASSENSORHASH Combustion Maximum
-breqz r0 2 # Exit
-    s ExtMemory Setting 052804 # ALERT
-l r0 ExtMemory Setting
-#s db Setting r0
-blt r0 10 Main
+select status r0 052804 status # ALERT
+s ExtMemory Setting status
+blt status 10 Main
 sb 1736080881 Open 0 # CLOSE DOOR
 j Main
 Calculate:
-sgt r1 r3 r1 # > norm min
-slt r2 r3 r2 # < norm max
+sgt r1 r3 r1 # > norm max
+slt r2 r3 r2 # < norm min
 max r0 r1 r2 # 0 - is norm
-breqz r0 4
-    l r6 ExtMemory Setting
-    brgt r6 3 2
-    s ExtMemory Setting 3 # Warning LED
+add r6 r0 2 # 2 - ok, 3 - Warning LED
+max status status r6 # keep alert if it is already set
 select r0 r0 Color.Orange Color.Green
 slt r1 r3 r4 # < min
 sgt r2 r3 r5 # > max
 max r2 r1 r2
-j ra # r0 - code light, r1 - LowMin, r2 - HighMax
+j ra # r0 - code light, r1 - is low, r2 - is alert
