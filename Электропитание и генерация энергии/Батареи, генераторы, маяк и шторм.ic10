@@ -1,8 +1,8 @@
 define kGeneratorsControl 0
-define kEnableCoalGen 0.15 # %
-define kDisableCoalGen 0.3 # %
-define kEnableGasGen 0.05 # %
-define kDisableGasGen 0.5 # %
+define kEnableCoalGen 0.15 # 15%
+define kDisableCoalGen 0.3 # 30%
+define kEnableGasGen 0.05 # 5%
+define kDisableGasGen 0.5 # 50%
 # WARNING
 define kIsLowCharge 0.1 # 10%
 define kStormWarning 120 # Enable warning
@@ -35,6 +35,7 @@ define BATTERYSMALL -400115994
 define GENERATORCOAL 813146305
 define GENERATORGAS 1165997963
 define LCDPOWER -53151617
+define HANGARDOOR 1736080881
 Main:
 yield
 lb r0 BATTERYSMALL Charge Sum
@@ -107,12 +108,12 @@ lb combustion -1252983604 Combustion Maximum
 brdns LevelFire 2
 l r0 LevelFire Open
 max combustion combustion r0
-bnan combustion Message # Exit if NaN
 brdns LevelFire 3
 breqz combustion 2 # Disabled only manual!
 s LevelFire Open combustion
-select r0 combustion 0 1
-sb 1736080881 Open r0 # Hangar Door
+sb HANGARDOOR On combustion # Power only during fire
+breqz combustion 2 # No fire: door is manual
+sb HANGARDOOR Open 0
 Message:
 bdns ExtMemory Main
 select r1 stormIncoming 101804 2 # 18 - STORM
