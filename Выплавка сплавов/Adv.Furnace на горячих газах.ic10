@@ -1,4 +1,6 @@
 define kHotGasTemperature 1300 # K
+define kDisplay -815193061 # Small, Medium -53151617, Large -1949054743
+define kDisplayName HASH("LED Display (Adv.Furnace)")
 # DEVICES
 alias RegIngot d0
 alias Button d1
@@ -19,8 +21,11 @@ alias rTempIsHigh r7
 alias rTemperature r6
 s RegIngot Mode 17
 move rIngotIndex -1 # force reading settings on start
+sbn kDisplay kDisplayName Mode DisplayMode.String
+sbn kDisplay kDisplayName On 1
 Reset:
 yield
+sbn kDisplay kDisplayName Setting STR("WAIT..")
 s Button Open 0
 s AdvFurnace Open 0
 s AdvFurnace On 0
@@ -36,8 +41,7 @@ s PumpCool On 0
 sb 1944485013 On 0 # LED
 Loop:
 yield
-# read ingot hash
-l r0 RegIngot Setting
+l r0 RegIngot Setting # read ingot index
 beq r0 rIngotIndex WaitStart
 move rIngotIndex r0
 mul r0 rIngotIndex 2
@@ -45,8 +49,7 @@ add sp r0 2
 pop r0 # SETTINGS
 peek rIngot
 s db Setting rIngot
-# parsing press and temp
-mod rMaxPressure r0 100000
+mod rMaxPressure r0 100000 # parsing press and temp
 div r0 r0 100000
 floor r0 r0
 mod rMaxTemperature r0 10000
@@ -67,23 +70,25 @@ l r0 AdvFurnace Reagents
 or r0 r0 r2
 or r0 r0 rIngot
 beqz r0 Reset # exit if mode Empty and furnace is empty
-
 slt r1 r2 rMinPressure # if Pressure < min
 select r3 rDropGas rMinPressure rMaxPressure
 sgt rDropGas r2 r3 # if Pressure > max
-
 l rTemperature AdvFurnace Temperature
 slt r3 rTemperature rMinTemperature # if Temp < min
 sgt rTempIsHigh rTemperature rMaxTemperature # if Temp > max
 or rHotGasSupply r1 r3 # enable if low press or low temp
 select rHotGasSupply rDropGas 0 rHotGasSupply
-
 # COLOR LAMP
 select r0 rDropGas Color.Red Color.Green
 select r0 rHotGasSupply Color.Orange r0
 select r0 rTempIsHigh Color.Blue r0
 sb 1944485013 Color r0
-
+# STATUS
+select r3 r3 STR("HEAT") STR("FILL") # low temp or low press
+select r0 rDropGas STR("WASTE") STR("SMELT")
+select r0 rHotGasSupply r3 r0
+select r0 rTempIsHigh STR("COOL") r0
+sbn kDisplay kDisplayName Setting r0
 # DROP GAS (furnace output)
 l r1 AdvFurnace SettingOutput
 brge r1 100 2   # jump if >=
@@ -93,10 +98,8 @@ s AdvFurnace SettingOutput r1
 slt r0 rTemperature kHotGasTemperature
 and r0 r0 rDropGas
 s PumpWaste On r0
-sge r0 rTemperature kHotGasTemperature
-and r0 r0 rDropGas
+sgt r0 rDropGas r0 # drop gas, but not to waste
 s PumpHotReturn On r0
-
 # COOLING
 s PumpCool On rTempIsHigh
 l r1 PumpCool Setting
@@ -104,14 +107,12 @@ brge r1 10 2      # jump if >=
  add r1 r1 1
 select r1 rTempIsHigh r1 0
 s PumpCool Setting r1
-
 # HOT GAS SUPPLY (furnace input)
 l r1 AdvFurnace SettingInput
 brge r1 100 2
  add r1 r1 2 # l/sec
 select r1 rHotGasSupply r1 0
 s AdvFurnace SettingInput r1
-
 # check job smelting
 l r0 AdvFurnace RecipeHash
 seq r0 r0 rIngot # 1 if RecipeHash=rIngot

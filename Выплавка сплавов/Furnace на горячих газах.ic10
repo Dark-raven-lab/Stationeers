@@ -1,5 +1,7 @@
 define TEMPDROPHOTGAS 1273 # Kelvin
 define MAXOUTPUTPUMP 10
+define kDisplay -815193061 # Small, Medium -53151617, Large -1949054743
+define kDisplayName HASH("LED Display (Furnace)")
 alias RegIngot d0
 alias Button d1
 alias PumpHot d2
@@ -17,7 +19,10 @@ alias outWastePump r8
 alias furnaceTemp r7
 alias furnacePress r6
 s RegIngot Mode 12 # only common alloys, without superalloys
+sbn kDisplay kDisplayName Mode DisplayMode.String
+sbn kDisplay kDisplayName On 1
 Stop:
+sbn kDisplay kDisplayName Setting STR("WAIT..")
 s Button Open 0
 sb 1947944864 Open 0
 sb 1944485013 On 0
@@ -63,6 +68,12 @@ or r0 r0 r3
 or r0 r0 r4
 select r0 r0 4 2
 sb 1944485013 Color r0
+# STATUS
+select r0 r1 STR("FILL") STR("SMELT")
+select r0 r3 STR("HEAT") r0
+select r0 r4 STR("COOL") r0
+select r0 r2 STR("WASTE") r0
+sbn kDisplay kDisplayName Setting r0
 # DROP HOT
 sgt r5 furnaceTemp TEMPDROPHOTGAS
 select r0 r5 0 1 # 1 if temp not good
