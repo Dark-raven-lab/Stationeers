@@ -7,6 +7,8 @@ define KdPress 0.2 #TDerivative gain
 define KpTemp 1.5 #Proportional gain
 define KdTemp 0.2 #TDerivative gain
 
+define kLowFuel 500 # kPa, warning level
+
 #Devices
 alias CoolingPump d0
 alias DeviceOut d1
@@ -33,19 +35,16 @@ define dT 0.5 # time one tick
 Start:
 yield
 # control fuel level
-l r0 FuelSensor Pressure
-seqz r0 r0 
+l r1 FuelSensor Pressure
+slt r0 r1 kLowFuel    # мало топлива -> мигалка
 sb -1535893860 On r0
-select r0 r0 0 1
-
+snez r0 r1            # совсем пусто -> отключение
 breqz r0 2 # skip if fuel empty
 l r0 Generator On # read enabled
 
 # enabled devices
 s CoolingPump On r0
 s DeviceOut On r0
-
-beqz r0 Start
 
 # exit if generator disable
 beqz r0 Start
