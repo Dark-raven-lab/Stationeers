@@ -30,6 +30,7 @@ sleep 1 # wait close door
 s DoorExt Open r1
 sleep 1 # wait open door
 jal ToggleDevices
+sb kSpeaker On 0
 s DoorInt On r1
 s DoorExt On rAirlockState
 Loop:
@@ -47,7 +48,9 @@ select pressExt rAirlockState pressExt r0
 select pressOut rAirlockState pressExt pressInt
 select r0 rAirlockState kSkipExternalPressurization kSkipInternalPressurization
 select pressOut r0 0 pressOut # 0 - skip pressurization
-sb kSpeaker Mode 9
+select r0 rAirlockState 16 22 # Warning / AirlockCycling
+sb kSpeaker Mode r0
+sb kSpeaker On 1
 select rFrontAirHashName rAirlockState HASH("Ext.Active Vent") HASH("Int.Active Vent")
 select rBackAirHashName rAirlockState HASH("Int.Active Vent") HASH("Ext.Active Vent")
 jal ToggleDevices
@@ -55,7 +58,7 @@ s dr6 On 1
 s dr6 Open 0 # close door
 s dr5 Lock 1
 sleep 1 # wait close door
-breqz rAirlockState 11 # way inside - no suit check
+breqz rAirlockState 12 # way inside - no suit check
 brdns OccupancySensor 10 # Sensor not found
 l r2 OccupancySensor Activate # people in airlock
 move r1 18 # sensor memory size
@@ -66,8 +69,9 @@ seq r0 r0 770 # opcode 2, slot 3 - suit
 sub r2 r2 r0
 brgtz r1 -5
 bgtz r2 Init # someone without suit - cancel
+sb kSpeaker Mode 20 # Depressurising
 lb r1 -1252983604 Pressure Maximum
-sbn kHashAirVent rBackAirHashName Mode 1 # Set depressure mode
+sbn kHashAirVent rBackAirHashName Mode 1
 sbn kHashAirVent rBackAirHashName On 1 # Enable decompression
 WaitDecompression:
 yield
@@ -83,13 +87,14 @@ s dr5 Lock 0
 seqz rAirlockState rAirlockState # invert state
 sbn kHashAirVent rBackAirHashName On 0 # STOP DEPRESSURE
 beqz pressOut StopPressurization
-sbn kHashAirVent rFrontAirHashName Mode 0 # Set pressurize mode
+sb kSpeaker On 0
+sbn kHashAirVent rFrontAirHashName Mode 0
 sbn kHashAirVent rFrontAirHashName On 1 # Enable pressurizing
 WaitPressurization:
 yield
 l r0 dr5 Setting
 beq r0 1 StopPressurization # If front door pressed - exit
-mul r0 pressOut kExceedingPressure # Calculate boost pressure
+mul r0 pressOut kExceedingPressure
 sbn kHashAirVent rFrontAirHashName PressureExternal r0
 lb r2 -1252983604 Pressure Minimum
 mul r1 pressOut kAccuracyPressure # Wait pressure
@@ -100,7 +105,10 @@ StopPressurization:
 move rEnable 0
 jal ToggleDevices
 s dr5 Open 1
-sleep 1 # wait open door
+sb kSpeaker Mode 25 # Welcome
+sb kSpeaker On rAirlockState # only inside
+sleep 2 # wait open door and voice
+sb kSpeaker On 0
 s dr6 On 1
 s dr5 On 0
 s dr5 Setting 0
@@ -113,7 +121,6 @@ s DoorExt Setting 0
 sb kHashAirVent On 0
 sb kHashAirVent Lock rEnable
 sb kFlickerLamp On rEnable
-sb kSpeaker On rEnable
 sb kSlider On rEnable
 select r0 rEnable Color.Red Color.Orange # red - cycle, orange - ready
 sb kLed Color r0
