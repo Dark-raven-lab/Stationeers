@@ -1,5 +1,4 @@
 # SETTING GROUPS
-push HASH("Memory Power")
 push HASH("Memory Production")
 #push HASH("Memory Smelter")
 #push HASH("Memory Room Traders")
@@ -9,6 +8,7 @@ push HASH("Memory Production")
 #push HASH("Memory Water Producer Room")
 #push HASH("Memory Centrifuge")
 #push HASH("Memory Room Storages")
+push HASH("Memory Power") # The storm and power has lower priority.
 push 0
 # SETTING TIMES
 define kTimeVoice 2
