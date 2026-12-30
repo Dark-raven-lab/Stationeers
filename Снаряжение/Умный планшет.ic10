@@ -17,6 +17,7 @@ alias rLightCount r12
 
 Init:
 l rTabletId Tablet ReferenceId
+l rTabletState Tablet On # keep mode on chip start
 
 Loop:
 yield
