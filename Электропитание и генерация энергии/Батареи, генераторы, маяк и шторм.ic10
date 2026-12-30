@@ -101,6 +101,7 @@ l stormTime Weather NextWeatherEventTime
 sgtz r0 stormTime # time > 0
 slt r1 stormTime kStormWarning # < time warning
 and stormIncoming r0 r1
+ceil stormTime stormTime # whole seconds for display
 CombustionLogic:
 lb r0 -1252983604 Combustion Maximum
 lb r1 491845673 Activate Maximum # StructureLogicButton
