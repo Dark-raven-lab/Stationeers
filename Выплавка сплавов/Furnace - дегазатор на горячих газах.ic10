@@ -15,22 +15,22 @@ alias rToWork r12
 define kWait STR("WAIT..")
 define kHeating STR("HEAT")
 define kWaste STR("WASTE")
-define kSmelting STR("SMELTH")
+define kSmelting STR("SMELT")
 # Once for run
 Init:
-# Settng input device
+# Setting input device
 l r0 HotGas PrefabHash
-brne r0 -1129453144 2 # activ vent
+brne r0 -1129453144 2 # active vent
 s HotGas Mode 1
 brne r0 -321403609 2 # volume pump
 s HotGas Setting 10
-# Settng output device
+# Setting output device
 l r0 DropGas PrefabHash
-brne r0 -1129453144 3  # activ vent
+brne r0 -1129453144 3  # active vent
 s DropGas Mode 0
 s DropGas PressureExternal 300
 brne r0 -321403609 2 # volume pump
-s HotGas Setting 10
+s DropGas Setting 10
 s HotGas Lock 1
 s DropGas Lock 1
 s Furnace Open 1

@@ -1,4 +1,4 @@
-define kHotGsTempreature 1300 # K
+define kHotGasTemperature 1300 # K
 # DEVICES
 alias RegIngot d0
 alias Button d1
@@ -18,6 +18,7 @@ alias rHotGasSupply r8
 alias rTempIsHigh r7
 alias rTemperature r6
 s RegIngot Mode 17
+move rIngotIndex -1 # force reading settings on start
 Reset:
 yield
 s Button Open 0
@@ -26,8 +27,12 @@ s AdvFurnace On 0
 s AdvFurnace SettingOutput 0
 s AdvFurnace SettingInput 0
 l r0 PumpHotReturn Maximum
-sb -321403609 Setting r0 # all pumps max
-sb -321403609 On 0 # all pumps off
+s PumpHotReturn Setting r0
+s PumpWaste Setting r0
+s PumpCool Setting 0
+s PumpHotReturn On 0
+s PumpWaste On 0
+s PumpCool On 0
 sb 1944485013 On 0 # LED
 Loop:
 yield
@@ -52,15 +57,16 @@ div r0 r0 100000
 floor rMinTemperature r0
 WaitStart:
 l r0 Button Setting # read start
-beqz r0 Loop # wating for job
+beqz r0 Loop # waiting for job
 sb 1944485013 On 1 # LED
 s AdvFurnace On 1
 Smelting:
 yield
 l r2 AdvFurnace Pressure
-seqz r0 r2 # 1 if pressure isNull
-nor r0 r2 rIngot # 1 if r0 == 0 && rIngot == 0
-beq r0 1 Reset # exit if 1
+l r0 AdvFurnace Reagents
+or r0 r0 r2
+or r0 r0 rIngot
+beqz r0 Reset # exit if mode Empty and furnace is empty
 
 slt r1 r2 rMinPressure # if Pressure < min
 select r3 rDropGas rMinPressure rMaxPressure
@@ -78,28 +84,28 @@ select r0 rHotGasSupply Color.Orange r0
 select r0 rTempIsHigh Color.Blue r0
 sb 1944485013 Color r0
 
-# INPUT GAS
+# DROP GAS (furnace output)
 l r1 AdvFurnace SettingOutput
 brge r1 100 2   # jump if >=
  add r1 r1 2
 select r1 rDropGas r1 0   # 0 if wait
 s AdvFurnace SettingOutput r1
-slt r0 rTemperature kHotGsTempreature
+slt r0 rTemperature kHotGasTemperature
 and r0 r0 rDropGas
 s PumpWaste On r0
-sge r0 rTemperature kHotGsTempreature
+sge r0 rTemperature kHotGasTemperature
 and r0 r0 rDropGas
 s PumpHotReturn On r0
 
 # COOLING
 s PumpCool On rTempIsHigh
 l r1 PumpCool Setting
-brge r1 10 2      # j
+brge r1 10 2      # jump if >=
  add r1 r1 1
 select r1 rTempIsHigh r1 0
 s PumpCool Setting r1
 
-# OUTPUT GAS
+# HOT GAS SUPPLY (furnace input)
 l r1 AdvFurnace SettingInput
 brge r1 100 2
  add r1 r1 2 # l/sec
