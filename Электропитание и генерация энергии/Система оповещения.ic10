@@ -60,7 +60,8 @@ max r0 r0 1 # No memory (-inf) or no data (0): gray LED, no voice
 # Start parce message
 mod rColorLed r0 100 # Read Color rColorLed
 sub r0 r0 rColorLed
-breqz r0 7
+breqz r0 8
+breq r0 052800 2 # FIRE replaces any other alert
 brnez rVoiceCode 6
 move rVoiceCode r0
 mod r1 rVoiceCode 10000
