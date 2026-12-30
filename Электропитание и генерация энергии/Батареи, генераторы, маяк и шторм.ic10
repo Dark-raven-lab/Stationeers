@@ -1,6 +1,6 @@
 define kGeneratorsControl 1
 define kEnableCoalGen 0.15 # 15%
-define kDisableCoalGen 0.2 # 30%
+define kDisableCoalGen 0.2 # 20%
 define kEnableGasGen 0.05 # 5%
 define kDisableGasGen 0.5 # 50%
 # WARNING
@@ -104,7 +104,8 @@ and stormIncoming r0 r1
 CombustionLogic:
 lb r0 -1252983604 Combustion Maximum
 lb r1 491845673 Activate Maximum # StructureLogicButton
-or combustion r0 r1
+max combustion r0 r1
+max combustion combustion 0 # No devices: -inf -> 0
 sb HANGARDOOR On combustion # Power only during fire
 breqz combustion 2 # No fire: door is manual
 sb HANGARDOOR Open 0
