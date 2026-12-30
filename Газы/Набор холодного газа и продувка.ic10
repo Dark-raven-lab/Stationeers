@@ -56,8 +56,8 @@ j ra
 
 CoolArray:
 l r1 CoolWaterTank Temperature
-bdns PurgeDevice CoolRadiators
 sub r1 r1 273 # K in C
+bdns PurgeDevice CoolRadiators
 sgt r0 r1 kTempStartPurge # >
 s PurgeDevice On r0
 CoolRadiators:

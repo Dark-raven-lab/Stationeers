@@ -30,6 +30,7 @@ s Mixer Lock kLocked
 s OutWaste Lock kLocked
 s Mixer On 0
 s OutWaste On 0
+move maxPress kMaxPresCnstr # until first canister
 
 Main:
 yield
@@ -59,7 +60,7 @@ bne r1 2104106366 SetPower
 # logic gas mixer
 l r1 Tank RatioOxygen
 sgtz r1 r1 # 1 if exits oxygen
-select r2 kMixerInput1Oxygen r1 0
+seq r2 r1 kMixerInput1Oxygen # 1 if need input1
 mul r2 r2 100
 s Mixer Setting r2
 # check hash for lcd

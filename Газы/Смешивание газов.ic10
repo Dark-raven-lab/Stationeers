@@ -9,7 +9,7 @@ define kMinPresTanks 50 # kPa
 # Max temperature in Tank 1 or Tank2
 define kMaxTempTanks 45 # C
 # Optional
-# Temperature in TankMix(K)
+# Temperature in TankMix(C)
 define kTankMixTemp -55
 
 # DEVICES
@@ -67,12 +67,12 @@ beqz mixerOn MixerPower # if == 0
 
 l r0 Tank1 Temperature
 sub r0 r0 273
-slt r0 r0 kMaxTempTanks # 1 if temp1 < 50
+slt mixerOn r0 kMaxTempTanks # 1 if temp1 < max
 beqz mixerOn MixerPower # if == 0
 
 l r0 Tank2 Temperature
 sub r0 r0 273
-slt r0 r0 kMaxTempTanks # 1 if temp1 > 50
+slt mixerOn r0 kMaxTempTanks # 1 if temp2 < max
 beqz mixerOn MixerPower # if == 0
 # mixerOn = 1 after check
 div diff presMix kMaxPressTankMix

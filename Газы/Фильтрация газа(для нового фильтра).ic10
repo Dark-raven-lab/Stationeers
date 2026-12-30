@@ -77,20 +77,20 @@ PressureControl:
 move filterState 0 # first state
 l r0 db PressureOutput
 # 1 if GasTank.Pressure < kMaxPresInGasTank
-bgt r0 kMaxPressureOutput SetFilter # EXIT
+bgt r0 kMaxPressureOutput StopPump # EXIT
 # disable if warning == 1
-bnez empty SetFilter # EXIT
+bnez empty StopPump # EXIT
 # Check ratio water
 brdns PumpIN 3 # skip if not pump
 l r0 db RatioWaterOutput2
-bge r0 0.1 SetFilter
+bge r0 0.1 StopPump
 # Check input temperature
 l r0 db TemperatureOutput2
 sub r0 r0 273.15
 # 1 if Temperature < Max Gas Temp
-bgt r0 kTempStop SetFilter # EXIT
+bgt r0 kTempStop StopPump # EXIT
 # 1 if Temperature > Min Gas Temp
-blt r0 kTempStart SetFilter # EXIT
+blt r0 kTempStart StopPump # EXIT
 GetGasRatio:
 move r0 0
 brne typeGas 1 2
@@ -117,6 +117,10 @@ slt r1 r0 r1
 and r1 r1 filterState
 s PumpIN On r1
 sgt filterState r0 100 # fix safe pressure!
+j SetFilter
+StopPump: # emergency exit
+brdns PumpIN 2
+s PumpIN On 0
 SetFilter:
 s db Mode filterState
 j Main
