@@ -29,7 +29,7 @@ move typeGas 2 # N2
 l r0 db RatioOxygenOutput
 breqz r0 2 # if r1 == 0 then +3 line
 move typeGas 3 # O2
-l r0 db RatioVolatilesOutput
+l r0 db RatioMethaneOutput
 breqz r0 2 # if r1 == 0 then +3 line
 move typeGas 4 # H2
 l r0 db RatioNitrousOxideOutput
@@ -100,7 +100,7 @@ l r0 db RatioNitrogenOutput2
 brne typeGas 3 2
 l r0 db RatioOxygenOutput2
 brne typeGas 4 2
-l r0 db RatioVolatilesOutput2
+l r0 db RatioMethaneOutput2
 brne typeGas 5 2
 l r0 db RatioNitrousOxideOutput2
 brne typeGas 6 2

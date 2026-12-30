@@ -57,7 +57,7 @@ bgt r0 kMaxPressureOutput SetFilter # EXIT
 bnez empty SetFilter # EXIT
 # Skip if there are other gases
 l r0 db RatioNitrogenInput
-l r1 db RatioVolatilesInput
+l r1 db RatioMethaneInput
 add r0 r0 r1
 blt r0 0.9999999 SetFilter # EXIT
 SelectState:

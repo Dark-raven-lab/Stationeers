@@ -90,7 +90,7 @@ sne r0 r0 2
 sbn kLEDLAMPHASH kNAMELEDPESS On r0
 ToxinControl:
 lb r1 kGASSENSORHASH RatioPollutant Average
-lb r2 kGASSENSORHASH RatioVolatiles Average
+lb r2 kGASSENSORHASH RatioMethane Average
 lb r3 kGASSENSORHASH RatioNitrousOxide Average
 max r0 r1 r2
 max r0 r0 r3

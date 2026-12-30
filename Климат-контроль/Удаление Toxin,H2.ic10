@@ -32,7 +32,7 @@ move lightState 0
 sb -1535893860 On 0
 WarningExit:
 
-l r1 Filter RatioVolatilesInput
+l r1 Filter RatioMethaneInput
 l r2 Filter RatioPollutantInput
 
 sgtz r1 r1

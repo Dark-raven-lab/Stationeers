@@ -36,7 +36,7 @@ select r0 rPumpState kPressureForStop kPressureForStart
 sge rCheckPressure rPressureInput r0
 
 # Checking ratio of volatiles for start job
-l r0 TankHP RatioVolatiles
+l r0 TankHP RatioMethane
 # check if ratio of volatiles = 1
 seq rCheckVolaties r0 1
 

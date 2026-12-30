@@ -28,7 +28,7 @@ sb -1535893860 On 0
 WarningExit:
 
 l r1 db RatioOxygenInput
-l r2 db RatioVolatilesInput
+l r2 db RatioMethaneInput
 
 sge r1 r1 kMinPrecent
 sge r2 r2 kMinPrecent
