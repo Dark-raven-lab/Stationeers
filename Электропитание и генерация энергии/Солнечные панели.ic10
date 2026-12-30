@@ -108,7 +108,7 @@ lb r0 kSolarPanelX5HeavyHash Charge Sum
 add rPowerGen rPowerGen r0
 lb r0 kSolarPanelX5HeavyDualHash Charge Sum
 add rPowerGen rPowerGen r0
-s dLCDPower Mode 1
+s dLCDPower Mode 2
 s dLCDPower Setting rPowerGen
 SkipCheckPower:
 
