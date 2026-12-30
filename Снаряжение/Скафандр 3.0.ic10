@@ -2,11 +2,13 @@
 define kSwitchAfterFlicker 1 # Switch glass after two flickering light every 0.5 seconds
 define kVisorAutoOpen 1 # 1=enable, 0=disable
 # Automatic closing of the visor is not disabled!
-define kTimeoutCloseAfterOpening 5 # Wait ticks after manual open. 1 tick = 0.5 sec
+define kTimeoutCloseAfterOpening 5 # Seconds. Time to eat in bad atmo after manual open
 # SUIT ATMO SETTINGS
 define kSuitPressureMax 202 # kPa
 define kSuitPressureMin 50 # kPa
-define kSuitPropPressO2 40 # Proportional pressure O2. Not below min rPressure
+define kSuitPropPressO2 40 # Partial pressure O2 to start filtration
+define kSuitRefillO2 30 # Partial pressure O2 to add air. Lungs need 16+
+define kSuitOtherGasMax 157 # kPa of non-O2 gas, above = dump to waste
 # EXTERIOR ATMO SETTINGS
 define kPressureMax 250 # kPa
 define kPressureMin 50 # kPa
@@ -30,6 +32,7 @@ alias rLightCount r7
 alias rVisorWasOpened r6
 alias rOldExtPressure r5
 alias rExtAtmoAccertable r4
+alias rPressO2 r3
 Init:
 move rTimerVisor 0
 l rPosX Suit PositionX # save position
@@ -90,14 +93,15 @@ move rVisorWasOpened 1
 SuitSystem:
 l rPressure Suit Pressure
 l r0 Suit RatioOxygen
-# === Air & Filter Control Section ===
-mul r0 r0 rPressure
-sle rFilterEnable r0 kSuitPropPressO2
-select r0 rFilterEnable 0 1
-s Suit On r0 # temperature
+mul rPressO2 r0 rPressure
+sle rFilterEnable rPressO2 kSuitPropPressO2
+seqz r0 rFilterEnable
+s Suit On r0 # AC off: cooling + filtration dumps air to waste
 l r0 Suit AirRelease
 select r0 r0 kSuitPressureMax kSuitPressureMin
 sle rAirEnable rPressure r0
+sle r1 rPressO2 kSuitRefillO2
+or rAirEnable rAirEnable r1
 # === Navigator section ===
 l r1 Suit PositionX
 l r0 Suit PositionZ
@@ -108,10 +112,15 @@ mul r0 r0 r0
 add r0 r0 r1
 sqrt r0 r0
 add r0 r0 101 # distance
-# === Set Air Control System ===
 select rAirEnable rVisorOpen 0 rAirEnable
 select rFilterEnable rVisorOpen 0 rFilterEnable
+select r1 rFilterEnable rPressure 0 # filtration dumps air above setting
+max r0 r0 r1
 select r0 rAirEnable 999 r0
+sub r1 rPressure rPressO2
+sgt r1 r1 kSuitOtherGasMax
+and r1 r1 rAirEnable
+select r0 r1 kSuitPressureMin r0 # dump bad air
 s Suit PressureSetting r0
 s Suit AirRelease rAirEnable
 s Suit Filtration rFilterEnable
