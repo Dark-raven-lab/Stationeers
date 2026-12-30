@@ -1,11 +1,11 @@
-define kGeneratorsControl 0
+define kGeneratorsControl 1
 define kEnableCoalGen 0.15 # 15%
-define kDisableCoalGen 0.3 # 30%
+define kDisableCoalGen 0.2 # 30%
 define kEnableGasGen 0.05 # 5%
 define kDisableGasGen 0.5 # 50%
 # WARNING
 define kIsLowCharge 0.1 # 10%
-define kStormWarning 120 # Enable warning
+define kStormWarning 60 # Enable warning
 define timeUpdateDisplay 5 # Seconds switching
 # BECON
 define beaconPowerOn 2 # second powered
@@ -13,7 +13,6 @@ define beaconPowerOff 6 # second disabled
 # DEVICES
 alias Beacon d0
 alias Weather d1
-alias LevelFire d2
 alias ExtMemory d3
 define kLCDPOWER HASH("LCD POWER")
 define kLamp 797794350
@@ -103,14 +102,9 @@ sgtz r0 stormTime # time > 0
 slt r1 stormTime kStormWarning # < time warning
 and stormIncoming r0 r1
 CombustionLogic:
-move r0 0
-lb combustion -1252983604 Combustion Maximum
-brdns LevelFire 2
-l r0 LevelFire Open
-max combustion combustion r0
-brdns LevelFire 3
-breqz combustion 2 # Disabled only manual!
-s LevelFire Open combustion
+lb r0 -1252983604 Combustion Maximum
+lb r1 491845673 Activate Maximum # StructureLogicButton
+or combustion r0 r1
 sb HANGARDOOR On combustion # Power only during fire
 breqz combustion 2 # No fire: door is manual
 sb HANGARDOOR Open 0
