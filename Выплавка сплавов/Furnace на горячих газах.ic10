@@ -1,5 +1,5 @@
 define TEMPDROPHOTGAS 1273 # Kelvin
-define MAXOUTPUTPOMP 50
+define MAXOUTPUTPUMP 10
 alias RegIngot d0
 alias Button d1
 alias PumpHot d2
@@ -70,7 +70,7 @@ and r5 r2 r5 # enable if high press and temp is good for tank
 s PumpHotDrop On r5
 # DROP WASTE
 and r0 r2 r0 # enable if high press and temp is not good
-brge outWastePump MAXOUTPUTPOMP 2     # jump if >=
+brge outWastePump MAXOUTPUTPUMP 2     # jump if >=
 add outWastePump outWastePump 2       # ++
 select outWastePump r0 outWastePump 0 # 0 if waiting
 s PumpWaste Setting outWastePump
@@ -81,14 +81,14 @@ and r0 r0 r3
 or r0 r1 r0 # enable if low press or low temp
 s PumpHot On r0
 or r0 r0 r5
-brge outputHotPump MAXOUTPUTPOMP 2      # jump if >=
+brge outputHotPump MAXOUTPUTPUMP 2      # jump if >=
 add outputHotPump outputHotPump 2       # ++
 select outputHotPump r0 outputHotPump 0 # 0 if waiting
 s PumpHotDrop Setting outputHotPump
 s PumpHot Setting outputHotPump
 # cooling
 sgt r0 r4 r2 # enable if high temp and press <= max
-brge outCoolPump MAXOUTPUTPOMP 2    # jump if >=
+brge outCoolPump MAXOUTPUTPUMP 2    # jump if >=
 add outCoolPump outCoolPump 2       # ++
 select outCoolPump r0 outCoolPump 0 # 0 if waiting
 s PumpCool Setting outCoolPump
