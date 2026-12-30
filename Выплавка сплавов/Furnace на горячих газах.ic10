@@ -16,7 +16,7 @@ alias outCoolPump r9
 alias outWastePump r8
 alias furnaceTemp r7
 alias furnacePress r6
-s RegIngot Mode 12
+s RegIngot Mode 12 # only common alloys, without superalloys
 Stop:
 s Button Open 0
 sb 1947944864 Open 0
@@ -27,23 +27,12 @@ s PumpCool On 0
 s PumpHotDrop On 0
 main:
 yield
-l Ingot RegIngot Setting
-move sp 0               # MinT.MinP.MaxT.MaxP
-push 000000000250000000 # Empty
-push 080000100250001000 #=800.100.2500.1000 Iron mode 1
-push 090000100250001000 #=900.100.2500.1000 Silicon mode 2
-push 060000100250001000 #=600.100.2500.1000 Copper mode 3
-push 060000100250001000 #=600.100.2500.1000 Gold mode 4
-push 060000100250001000 #=600.100.2500.1000 Silver mode 5
-push 040000100250001000 #=400.100.2500.1000 Lead mode 6
-push 080000100250001000 #=800.100.2500.1000 Nickel mode 7
-push 090001000500002000 #=900.1000.5000.2000 Steel mode 8
-push 035001000055002000 #=350.1000.550.2000 Solder mode 9
-push 060000800250002400 #=600.800.2500.2400 Electrum mode 10
-push 120018000150020000 #=1200.18000.1500.20000 Invar mode 11
-push 100020000250030000 #=1000.20000.2500.30000 Constantan mode 12
-add sp Ingot 1
-pop r0
+# stack is filled by "Library All Ingots"
+l r0 RegIngot Setting
+mul r0 r0 2
+add sp r0 2
+pop r0 # settings MinT.MinP.MaxT.MaxP
+peek Ingot # ingot hash
 mod maxPressure r0 100000
 div r0 r0 100000
 floor r0 r0
@@ -53,22 +42,6 @@ floor r0 r0
 mod minPressure r0 100000
 div r0 r0 100000
 floor minTemperature r0
-move sp 0
-push 0
-push -1301215609    # 1 = Iron
-push -290196476     # 2 = Silicon
-push -404336834     # 3 = Copper
-push 226410516      # 4 = Gold
-push -929742000     # 5 = Silver
-push 2134647745     # 6 = Lead
-push -1406385572    # 7 = Nickel
-push -654790771     # 8 = Steel
-push -82508479      # 9 = Solder
-push 502280180      # 10 = Electrum
-push -297990285     # 11 = Invar
-push 1058547521     # 12 = Constantan
-add sp Ingot 1      # Set number
-pop Ingot           # read for number
 s db Setting Ingot
 l r0 Button Setting # read start
 beq r0 0 main # waiting for job
