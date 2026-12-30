@@ -56,7 +56,7 @@ l r0 GasSensor Pressure
 move prevSignalP errorP
 sub errorP r0 setPess # error - need value
 #Change in errorT, Tderivative
-sub r0 prevSignalP errorP
+sub r0 errorP prevSignalP
 div DerivP r0 dT
 #Final calcs
 mul KpE0P KpPress errorP
@@ -70,7 +70,7 @@ l r0 GasSensor Temperature
 move prevErrorT errorT
 sub errorT r0 setTemp
 #Change in errorT, Tderivative
-sub r0 prevErrorT errorT
+sub r0 errorT prevErrorT
 div DerivT r0 dT
 #Final calcs
 mul KpE0T KpTemp errorT
