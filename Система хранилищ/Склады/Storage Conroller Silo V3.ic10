@@ -29,8 +29,8 @@ s r1 Lock 1
 sll r0 rPrefabAndNameHash 8 # Prefab Hash
 or r0 r0 SorterInstruction.FilterPrefabHashEquals
 put r1 0 r0
+sbn kHashStacker rPrefabAndNameHash Setting 50 # 50 = Max StackSize
 bnez sp Init
-#move rID 0
 l r0 LMStorageInternal Setting
 brnez r0 -1
 brnez rID 5
@@ -62,9 +62,6 @@ s LMStorageInternal Setting 0
 NextStorage:
 beqz sp reset
 pop rPrefabAndNameHash
-#beqz rPrefabAndNameHash NextStorage
-StackerLogic:
-sbn kHashStacker rPrefabAndNameHash Setting 50 # 50 = Max StackSize
 lbns r0 kHashStacker rPrefabAndNameHash 0 Occupied Maximum
 lbns r1 kHashStacker rPrefabAndNameHash 1 Occupied Maximum
 or r0 r0 r1
