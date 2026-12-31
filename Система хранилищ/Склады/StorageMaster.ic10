@@ -21,11 +21,12 @@ Start:
 yield
 add r3 r3 0.5
 seqz BC BC
-breqz BC 20 #ToB+1
+breqz BC 21 #ToB+1
     ls r0 Stacker 1 OccupantHash
-    brne r0 RequestedHash 3 #ToA
+    brne r0 RequestedHash 4 #ToA
         ls r0 Stacker 1 Quantity
         sub StackerRQ StackerRQ r0
+        move r3 30 # reset timeout
     ls r0 Sorter 1 OccupantHash #A
     brnez r0 14 #ToB+1
     ls r0 Sorter 0 OccupantHash
@@ -51,6 +52,7 @@ s LMStorageResponse Setting 0
 s LMStorageInternal Setting 900
 j WaitForComunication
 ClearInternal:
+move r3 30 # reset timeout
 s LMStorageInternal Setting 0
 WaitForComunication:
 move Stage WaitForComunication
@@ -90,7 +92,6 @@ blez RequestQua ClearInternal
 move StackerRQ RequestQua
 move SorterRQ RequestQua
 move Bvalue 3
-move Cvalue 0
 jal Compress
 s LMStorageInternal Setting ComValue
 s LMStorageResponse Setting 0
@@ -107,7 +108,6 @@ mul r1 Bvalue 100
 add ComValue ComValue r1
 bgez RequestedHash ra
 mul ComValue ComValue -1
-#sb -128473777 On 1
 j ra
 Decompress:
 abs r1 ComValue
