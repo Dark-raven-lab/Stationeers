@@ -3,8 +3,9 @@ alias DQuant d1 #Dial
 alias DSelection d2 #Dial
 alias BOrder d3 #Button
 alias CQuant d4 #NumericConsole
-alias Chute d5 #Bin
+alias Chute d5 #Bin, можно отключить
 define DeliveryAdress 11
+alias ChuteReady r2
 alias ChuteState r4
 alias Avalue r5
 alias Bvalue r6
@@ -15,6 +16,8 @@ alias IsOnList r10
 alias StackMode r11
 Start:
 s CQuant On 1
+sdse ChuteReady Chute
+brdns Chute 2
 s Chute On 1
 yield
 s db Setting 0
@@ -28,10 +31,14 @@ s DSelection Mode StackPointerMax
 s DQuant Mode 999
 l r0 DQuant Setting
 s CQuant Setting r0
+move Avalue 0 #нет лотка = пустой и включён
+move ChuteState 1
+brdns Chute 5
+breqz ChuteReady 4
 ls Avalue Chute 0 OccupantHash
 ls Bvalue Chute 0 MaxQuantity
-min Bvalue Bvalue 100
 l ChuteState Chute On
+min Bvalue Bvalue 100
 brgtz ChuteState 5 #ToB
 move Cvalue 0
 jal Compress
@@ -51,6 +58,7 @@ s CQuant Setting Bvalue
 move Cvalue DeliveryAdress
 l r0 BOrder Activate
 bgtz r0 Order
+bgtz ChuteState Start
 ls r0 Chute 0 OccupantHash
 beqal ChuteState r0 IsOnListCheck
 beqal ChuteState r0 DeleteFromList
