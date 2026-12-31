@@ -69,21 +69,21 @@ sgt r1 r1 kTemperatureMin
 and r1 r2 r1 # 1 is good temperature
 and rExtAtmoAccertable r0 r1 # 1 ext atmo acceptable
 select rVisorWasOpened rExtAtmoAccertable rVisorWasOpened 0
-# Select visor state
-beqz rVisorOpen VisorIsClosed
-VisorIsOpen:
 # AirLock Detection
 sub r1 rOldExtPressure rPressure
 move rOldExtPressure rPressure
+# Select visor state
+beqz rVisorOpen VisorIsClosed
+VisorIsOpen:
 slt r1 r1 kPressureChangeForTick # the pressure change is less than the threshold
 and r0 rExtAtmoAccertable r1
 bnez r0 SuitSystem # exit - wait bad atmo
 sub rTimerVisor rTimerVisor 0.5 # wait after open
 bgtz rTimerVisor SuitSystem # wait timer
 s Visor Open 0 # CLOSED VISOR
-move rTimerVisor kTimeoutCloseAfterOpening # Timer for next open
 j SuitSystem
 VisorIsClosed:
+select rTimerVisor rExtAtmoAccertable 0 kTimeoutCloseAfterOpening # wait if bad atmo
 beqz kVisorAutoOpen SuitSystem # disabled
 beqz rExtAtmoAccertable SuitSystem # exit - wait good atmo
 beq rVisorWasOpened 1 SuitSystem # We do not close it if it is closed manually.
