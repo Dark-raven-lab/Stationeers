@@ -28,9 +28,9 @@ blez timer ContactStorage # go contract
 sub timer timer 0.5
 s db Setting timer
 j Main # waiting...
+ContactStorage:# check coal in storage
 brdns LED 2
 s LED Color 0 # Blue
-ContactStorage:# check coal in storage
 l r0 LMStorageExternal Setting
 bnez r0 ContactStorage#waiting to be available
 #Main building the message
@@ -59,9 +59,9 @@ s LMStorageExternal Setting 0
 # check storage count
 sgtz r0 Avalue  # if empty
 brdns LED 3
-select r1 r0 5 4 # RED if empty
-s LED Color r1 # orange for order
-seqz r0 StartTimer # exit if storag empty
+select r1 r0 5 4 # RED if empty, yellow for order
+s LED Color r1
+beqz r0 StartTimer # exit if storag empty
 
 PlaceOrder:
 yield
