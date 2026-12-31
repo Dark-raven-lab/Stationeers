@@ -13,6 +13,10 @@ define posHomeZ 5
 # min precent charge for job
 define MinChargePrecent 0.3
 
+alias posX r15
+alias posY r14
+alias posZ r13
+
 alias robot db
 alias mode r0
 s robot Mode RobotMode.None

@@ -14,15 +14,15 @@ Main:
 yield
 # Occupied control
 bdns Sliper1 4
-ls r0 Sliper1 Occupied
+ls r0 Sliper1 0 Occupied
 l r1 Sliper1 Open
 s Sliper1 On r0
 bdns Sliper2 4
-ls r0 Sliper2 Occupied
+ls r0 Sliper2 0 Occupied
 l r2 Sliper2 Open
 s Sliper2 On r0
 bdns Sliper3 4
-ls r0 Sliper3 Occupied
+ls r0 Sliper3 0 Occupied
 l r3 Sliper3 Open
 s Sliper3 On r0
 # closing slippers
@@ -32,7 +32,7 @@ jal TimerCloseSlippers
 
 O2Control:
 move r0 close
-beqz r0 SkipCo2 # off
+beqz r0 SkipO2 # off
 # logic
 l r0 Filter RatioOxygenInput
 l r1 Filter PressureInput
