@@ -1,0 +1,114 @@
+alias LMRouterCom d0
+define kSorter -1009150565 # обычный Sorter, один чип на все
+alias rId r3
+alias rKey r4
+alias rMin r5
+alias rRange r6
+alias rMax r7
+alias rLevel r8
+alias rIdx r9
+alias rScan r10
+alias rNow r11
+alias rTop r12
+alias rCfgEnd r13
+move sp 0 # имя (лейблер) и адрес: 3 = адрес 03, 10.08 = адреса 10-18
+push HASH("Router 1")
+push 1
+push HASH("Router 2")
+push 2
+push HASH("Router 3")
+push 3
+push HASH("Router 10-18")
+push 10.08
+push HASH("Router 12")
+push 12.0008
+move rCfgEnd sp # 12.0008 = адрес 12 внутри ответвления с диапазоном 08
+move rTop 100 # список стопок в стеке с адреса 100
+move rScan 100
+Init:
+pop r0
+s db Setting r0 # при ошибке здесь адрес ненайденного сортировщика
+pop r0
+lbn rId kSorter r0 ReferenceId Average
+s rId On 1
+s rId Mode 2
+put db sp rId
+bnez sp Init
+Main:
+yield
+add rNow rNow 100 # 100 = 1 тик
+move rIdx rCfgEnd
+sub r0 rTop 100
+s db Setting r0 # стопок в пути
+add rScan rScan 1 # проверка срока одной записи за тик
+brlt rScan rTop 2
+move rScan 100
+bge rScan rTop NextSorter
+add r0 rScan 200
+get r0 db r0
+bgt r0 rNow NextSorter
+move sp rScan
+jal Delete
+NextSorter:
+l r0 LMRouterCom Setting
+beqz r0 NoMsg
+s LMRouterCom Setting 0
+abs r0 r0
+put db rTop r0
+add r0 rNow 36000 # хранить запись 360 тиков (180 с)
+add r1 rTop 200 # +200 = срок + диапазон ответвления
+put db r1 r0
+add rTop rTop 1
+NoMsg:
+blez rIdx Main
+sub rIdx rIdx 2
+get rId db rIdx
+ls rKey rId 0 OccupantHash
+beqz rKey NextSorter
+l r0 rId Output
+bgez r0 NextSorter # решение уже принято
+abs rKey rKey
+mul rKey rKey 1000
+ls r0 rId 0 Quantity
+add rKey rKey r0
+mul rKey rKey 100
+add r0 rIdx 1
+get r0 db r0
+trunc rMin r0
+sub r0 r0 rMin
+mul r0 r0 10000
+round r0 r0
+mod rLevel r0 100
+div r0 r0 100
+trunc rRange r0
+add rMax rMin rRange
+add r0 rKey rMin
+put db 99 r0 # ограничитель поиска
+move sp rTop
+Scan:
+pop r0
+sub r0 r0 rKey # адрес, если предмет и количество те же
+brlt r0 rMin -2
+brgt r0 rMax -3
+blt sp 100 Pass
+add r2 sp 200
+get r0 db r2
+mod r1 r0 100
+bne r1 rLevel Scan # стопка едет по другой ветке
+sub r0 r0 r1
+add r0 r0 rRange
+put db r2 r0
+beqzal rRange Delete
+Pass:
+sge r0 sp 100 # 1 = запись найдена
+s rId Output r0
+j NextSorter
+Delete:
+sub rTop rTop 1
+get r0 db rTop
+put db sp r0
+add r0 rTop 200
+get r0 db r0
+add r1 sp 200
+put db r1 r0
+j ra

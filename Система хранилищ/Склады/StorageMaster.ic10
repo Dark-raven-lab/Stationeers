@@ -4,8 +4,8 @@ alias LMStorageResponse d2
 alias Stacker d3
 alias Sorter d4
 alias LMRouterCom d5
-alias ClientCount r2
-alias BC r4 #TimeoutCounter r3
+alias Balance r4 #TimeoutCounter r3, ClientCount r2
+alias Received r5
 alias Bvalue r6
 alias Cvalue r7
 alias ComValue r8
@@ -14,27 +14,22 @@ alias AvailableQ r10
 alias RequestedHash r11
 alias RequestQua r12
 alias RequestAdr r13
-alias StackerRQ r14
 alias SorterRQ r15
 s Sorter Mode 2
+move Balance 1000000
 Start:
 yield
 add r3 r3 0.5
-seqz BC BC
-breqz BC 21 #ToB+1
-    ls r0 Stacker 1 OccupantHash
-    brne r0 RequestedHash 4 #ToA
-        ls r0 Stacker 1 Quantity
-        sub StackerRQ StackerRQ r0
-        move r3 30 # reset timeout
-    ls r0 Sorter 1 OccupantHash #A
-    brnez r0 14 #ToB+1
+l Received Sorter ImportCount
+l r0 Sorter Output
+brgez r0 15 #ToC, sorter is still moving the item
     ls r0 Sorter 0 OccupantHash
-    breqz r0 12 #ToB+1
-    brne r0 RequestedHash 10 #ToB
+    breqz r0 13 #ToC
+    brne r0 RequestedHash 11 #ToB
     ls Bvalue Sorter 0 Quantity
-    brgt Bvalue SorterRQ 8 #ToB
+    brgt Bvalue SorterRQ 9 #ToB
     sub SorterRQ SorterRQ Bvalue
+    move r3 30 # reset timeout
     s Sorter Output 0
     brdns LMRouterCom 4
         move Cvalue RequestAdr
@@ -42,11 +37,18 @@ breqz BC 21 #ToB+1
         push ComValue
     jr 2
     s Sorter Output 1 #B
-select r0 StackerRQ StackerRQ 1000
+select r0 SorterRQ SorterRQ 1000 #C
 s Stacker Setting r0
+l r0 Stacker ExportCount # next stack only after the sorter got the last one
+ls r1 Stacker 1 Occupied
+add r0 r0 r1
+sub r0 r0 Received
+min Balance Balance r0
+seq r0 r0 Balance
+s Stacker On r0
 bgtzal sp ReportToRouter
 ble r3 Stage Stage
-move StackerRQ 0
+move Balance 1000000 # count again after a timeout
 move SorterRQ 0
 s LMStorageResponse Setting 0
 s LMStorageInternal Setting 900
@@ -56,14 +58,13 @@ move r3 30 # reset timeout
 s LMStorageInternal Setting 0
 WaitForComunication:
 move Stage WaitForComunication
-bnez StackerRQ Start
 bnez SorterRQ Start
 move r3 30
 s Stacker Activate 1
 l r0 LMStorageInternal Setting
 brne r0 900 4
     sleep 2
-    l ClientCount LMStorageResponse Setting
+    l r2 LMStorageResponse Setting # clients count
     s LMStorageInternal Setting 0
 bnez r0 Start
 l ComValue LMStorageExternal Setting
@@ -79,7 +80,7 @@ WaitForCount:
 move Stage WaitForCount
 l r0 LMStorageResponse Setting
 mod r1 r0 100
-bne ClientCount r1 Start # wait all responce
+bne r2 r1 Start # wait all responce
 div r1 r0 100
 trunc AvailableQ r1
 min RequestQua AvailableQ RequestQua
@@ -89,7 +90,6 @@ add ComValue ComValue 99
 s LMStorageExternal Setting ComValue
 beqz RequestAdr ClearInternal
 blez RequestQua ClearInternal
-move StackerRQ RequestQua
 move SorterRQ RequestQua
 move Bvalue 3
 jal Compress
