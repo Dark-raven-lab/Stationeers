@@ -24,8 +24,11 @@ s db Setting 0
 l r0 CQuant On
 brgtz r0 2
 seqz StackMode StackMode
-mul r0 StackMode 2
-sub r0 2 r0
+select r0 StackMode 0 2
+l r1 LMCentralOrder Setting
+brlez r1 3
+brgt r1 r3 2 #r3 = заказано * 100000
+move r0 4 #красный = выдадут меньше заказа
 s CQuant Color r0
 s DSelection Mode StackPointerMax
 s DQuant Mode 999
@@ -66,7 +69,6 @@ j Start
 Order:
 yield
 beqz Bvalue Start
-s db Setting 0
 l r0 LMCentralOrder Setting
 abs r1 r0
 breq r1 1 4
@@ -74,6 +76,7 @@ mod r1 r1 100
 breq r1 99 2
 bnez r0 Order
 jal Compress
+mul r3 Bvalue 100000
 s LMCentralOrder Setting ComValue
 j Start
 Compress:
