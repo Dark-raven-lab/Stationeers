@@ -1,0 +1,85 @@
+#LED names: Tree <level><lamp>, level 1 = bottom
+#Dial: 0 off, 1 whole tree, 2 wave up,
+#3 around, 4 spiral, 5 random
+alias Dial d0
+define LED HASH("StructureDiode")
+define Delay 1 #change every (Delay+1)/2 seconds
+alias rMode r15
+alias rPrevMode r14
+alias rTimer r13
+alias rStep r12
+alias rShift r11 #color shift between lamps
+alias rLamp r10 #lamp address in stack
+alias rName r9
+alias rLit r8
+alias rPhase r7
+move sp 0
+#0-3 palette
+push Color.Red
+push Color.Yellow
+push Color.Green
+push Color.Blue
+#4-15 lamps
+push HASH("Tree 11")
+push HASH("Tree 12")
+push HASH("Tree 13")
+push HASH("Tree 14")
+push HASH("Tree 21")
+push HASH("Tree 22")
+push HASH("Tree 23")
+push HASH("Tree 24")
+push HASH("Tree 31")
+push HASH("Tree 32")
+push HASH("Tree 33")
+push HASH("Tree 34")
+#16-20 rShift for modes 1-5
+push 0
+push 0.25
+push 1
+push 1.25
+push 0
+s Dial Mode 5
+move rStep 0
+move rPrevMode -1
+Loop:
+yield
+l rMode Dial Setting
+min rMode rMode 5
+bne rMode rPrevMode NewMode
+beqz rMode Loop
+sub rTimer rTimer 1
+bgtz rTimer Loop
+Draw:
+move rTimer Delay
+add rStep rStep 3 #step back = pattern moves up
+mod rStep rStep 4
+add r0 rMode 15
+get rShift db r0
+mul rPhase rShift 3
+add rPhase rPhase rStep
+move rLamp 4
+yield #so all lamps change in one tick
+NextLamp:
+add rPhase rPhase rShift
+brne rMode 5 3
+rand rPhase
+mul rPhase rPhase 4
+mod r0 rPhase 4
+floor r0 r0
+get r1 db r0
+get rName db rLamp
+sbn LED rName Color r1
+add rLamp rLamp 1
+blt rLamp 16 NextLamp
+j Loop
+NewMode:
+move rPrevMode rMode
+sgtz rLit rMode
+move rLamp 4
+NextPower:
+get rName db rLamp
+sbn LED rName On rLit
+add rLamp rLamp 1
+blt rLamp 16 NextPower
+beqz rMode Loop
+j Draw
